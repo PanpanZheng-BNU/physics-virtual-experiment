@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>初中物理：探究固体熔化时温度的变化规律 3D实验室 (纯离线单机版)</title>
+    <!-- 本地纯原生样式表：100% 离线自包含，零外部网络依赖，无需任何构建工具或框架 -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="min-h-screen lg:h-screen flex flex-col justify-between select-none">
+
+    <!-- Top Header Bar -->
+    <header class="glass-panel z-20 px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-slate-800">
+        <div class="flex items-center gap-3">
+            <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/>
+                </svg>
+            </div>
+            <div>
+                <div class="flex items-center gap-2">
+                    <h1 class="text-base md:text-lg font-bold tracking-tight text-white">探究固体熔化时温度的变化规律</h1>
+                    <span class="hidden sm:inline-block px-2 py-0.5 text-[11px] font-semibold bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 rounded-full">八年级物理核心实验</span>
+                </div>
+                <p class="text-xs text-slate-400 hidden sm:block">采用“水浴法”均匀加热 · 对比晶体与非晶体吸热规律</p>
+            </div>
+        </div>
+
+        <!-- Material Selector Pills -->
+        <div class="flex items-center gap-1.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800">
+            <span class="text-xs text-slate-400 px-2 font-medium hidden md:inline">选择实验物质:</span>
+            <button onclick="selectMaterial('ice')" id="mat-ice" class="mat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-cyan-600 text-white shadow">
+                🧊 冰 (晶体)
+            </button>
+            <button onclick="selectMaterial('hypo')" id="mat-hypo" class="mat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                💎 海波 (晶体)
+            </button>
+            <button onclick="selectMaterial('wax')" id="mat-wax" class="mat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                🕯️ 石蜡 (非晶体)
+            </button>
+            <button onclick="selectMaterial('rosin')" id="mat-rosin" class="mat-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-300 hover:text-white hover:bg-slate-800">
+                🌲 松香 (非晶体)
+            </button>
+        </div>
+
+        <!-- Camera & Guide Controls -->
+        <div class="flex items-center gap-2">
+            <!-- Particle Size Toggle (Only for Crystalline) -->
+            <button onclick="toggleParticleSize()" id="btn-particle-size" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs font-medium flex items-center gap-1.5 transition hover:bg-cyan-500/30">
+                <span id="particle-size-icon">🔬</span>
+                <span id="particle-size-text">颗粒状态: 细碎小颗粒</span>
+            </button>
+            <button onclick="toggleBathThermometer()" id="btn-bath-thermo" class="px-2.5 py-1.5 rounded-lg bg-orange-500/20 text-orange-300 border border-orange-500/40 text-xs font-medium flex items-center gap-1.5 transition hover:bg-orange-500/30">
+                <span id="bath-thermo-check" class="w-3.5 h-3.5 rounded bg-orange-500 text-slate-950 flex items-center justify-center text-[10px] font-bold">✓</span>
+                <span>🌡️ 烧杯放入温度计 T₂</span>
+            </button>
+            <button onclick="resetCameraView()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 flex items-center gap-1 border border-slate-700 transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                <span>重置视角</span>
+            </button>
+            <button onclick="toggleLabels()" id="btn-labels" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-300 border border-cyan-500/40 text-xs flex items-center gap-1 transition">
+                <span>🏷️ 器材标注</span>
+            </button>
+            <button onclick="toggleModal(true)" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-xs font-medium flex items-center gap-1 transition">
+                <span>💡 考点总结</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Content Grid -->
+    <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 p-3 overflow-hidden">
+        
+        <!-- Left/Center: 3D Interactive Viewport + Bottom Controls (7 cols on lg) -->
+        <div class="lg:col-span-7 flex flex-col gap-3 h-[520px] lg:h-full relative">
+            
+            <!-- 3D Canvas Wrapper -->
+            <div id="three-canvas-container" class="relative flex-1 rounded-2xl overflow-hidden border border-slate-800 bg-gradient-to-b from-slate-900 via-slate-950 to-slate-900 shadow-2xl">
+                
+                <!-- Top-Left Live Status HUD -->
+                <div class="absolute top-3 left-3 z-10 flex flex-wrap gap-2 pointer-events-none max-w-[72%]">
+                    <!-- Tube Substance Temperature Badge -->
+                    <div class="glass-panel px-3 py-2 rounded-xl border border-cyan-500/40 shadow-lg">
+                        <div class="text-[11px] text-cyan-300 font-medium flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-red-500"></span>试管内物质温度 T₁
+                        </div>
+                        <div class="flex items-baseline gap-1 mt-0.5">
+                            <span id="hud-temp" class="text-xl sm:text-2xl font-extrabold font-mono text-cyan-400">-15.0</span>
+                            <span class="text-xs font-bold text-slate-400">°C</span>
+                        </div>
+                    </div>
+
+                    <!-- Water Bath Temperature Badge -->
+                    <div id="hud-bath-card" class="glass-panel px-3 py-2 rounded-xl border border-orange-500/40 shadow-lg">
+                        <div class="text-[11px] text-orange-300 font-medium flex items-center gap-1">
+                            <span class="w-2 h-2 rounded-full bg-orange-400"></span>烧杯水浴温度 T₂
+                        </div>
+                        <div class="flex items-baseline gap-1 mt-0.5">
+                            <span id="hud-bath-temp" class="text-xl sm:text-2xl font-extrabold font-mono text-orange-400">20.0</span>
+                            <span class="text-xs font-bold text-slate-400">°C</span>
+                        </div>
+                    </div>
+
+                    <!-- Heat Transfer Proof Badge (Delta T) -->
+                    <div id="hud-heat-proof" class="glass-panel px-3 py-2 rounded-xl border border-emerald-500/40 shadow-lg">
+                        <div class="text-[11px] text-emerald-300 font-medium flex items-center justify-between gap-2">
+                            <span>温差 ΔT = T₂ - T₁</span>
+                            <span id="hud-delta-temp" class="font-mono font-bold text-emerald-400">+35.0°C</span>
+                        </div>
+                        <div id="hud-heat-transfer-text" class="text-xs font-bold text-white mt-1 flex items-center gap-1">
+                            <span class="text-orange-400 animate-bounce">🔥</span>
+                            <span>T₂ &gt; T₁ · 持续从水浴吸热</span>
+                        </div>
+                    </div>
+
+                    <!-- Time & Phase Combined Badge -->
+                    <div class="glass-panel px-3 py-2 rounded-xl border border-slate-700/80 shadow-lg">
+                        <div class="flex items-center gap-3">
+                            <div>
+                                <div class="text-[10px] text-slate-400">时间</div>
+                                <div class="font-mono font-bold text-sm text-amber-400"><span id="hud-time">0.0</span>m</div>
+                            </div>
+                            <div class="h-6 w-px bg-slate-700"></div>
+                            <div>
+                                <div class="text-[10px] text-slate-400">当前状态</div>
+                                <div class="flex items-center gap-1">
+                                    <span id="hud-state-dot" class="w-2 h-2 rounded-full bg-cyan-400 animate-pulse"></span>
+                                    <span id="hud-state" class="text-xs font-bold text-white">固态 (吸热升温)</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Viscosity / Softening Indicator (Shown for Amorphous Materials) -->
+                    <div id="hud-viscosity-card" class="hidden glass-panel px-3 py-2 rounded-xl border border-amber-500/40 shadow-lg">
+                        <div class="flex items-center justify-between gap-3 text-[11px] text-amber-300 font-medium">
+                            <span>软化与流动性 (无固液共存)</span>
+                            <span id="hud-viscosity-label" class="font-bold">坚硬固体</span>
+                        </div>
+                        <div class="w-36 h-2 bg-slate-800 rounded-full overflow-hidden mt-1.5 border border-slate-700">
+                            <div id="hud-viscosity-bar" class="h-full bg-gradient-to-r from-amber-300 via-orange-400 to-rose-500 transition-all duration-150" style="width: 8%"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Top-Right Microscopic Particle View Window -->
+                <div class="absolute top-3 right-3 z-10 w-36 sm:w-44 glass-panel p-2.5 rounded-xl border border-slate-700/80 shadow-lg pointer-events-none">
+                    <div class="flex items-center justify-between mb-1">
+                        <span id="micro-title" class="text-[11px] font-semibold text-cyan-300">🔬 微观分子排列</span>
+                        <span id="micro-tag" class="text-[10px] px-1.5 py-0.2 bg-slate-800 text-slate-300 rounded">规则晶格</span>
+                    </div>
+                    <canvas id="micro-canvas" width="160" height="90" class="w-full h-20 rounded-lg bg-slate-950/90 border border-slate-800"></canvas>
+                    <p id="micro-desc" class="text-[10px] text-slate-400 mt-1 leading-tight">分子在平衡位置附近微弱振动</p>
+                </div>
+
+                <!-- 3D Apparatus Floating HTML Labels -->
+                <div id="labels-container" class="absolute inset-0 pointer-events-none overflow-hidden z-10">
+                    <div id="lbl-thermometer" class="absolute px-2 py-0.5 rounded bg-slate-900/90 border border-cyan-500/40 text-[11px] text-cyan-200 whitespace-nowrap shadow transition-opacity duration-150">🌡️ 试管温度计 T₁ (测物质温度)</div>
+                    <div id="lbl-bath-thermometer" class="absolute px-2 py-0.5 rounded bg-slate-900/90 border border-orange-500/50 text-[11px] text-orange-300 whitespace-nowrap shadow transition-opacity duration-150">🌡️ 水浴温度计 T₂ (对比证明吸热)</div>
+                    <div id="lbl-stirrer" class="absolute px-2 py-0.5 rounded bg-slate-900/90 border border-slate-600 text-[11px] text-slate-200 whitespace-nowrap shadow transition-opacity duration-150">🔄 搅拌器 (使受热均匀)</div>
+                    <div id="lbl-tube" class="absolute px-2 py-0.5 rounded bg-slate-900/90 border border-blue-500/40 text-[11px] text-blue-200 whitespace-nowrap shadow transition-opacity duration-150">🧪 试管 (盛放待测固体)</div>
+                    <div id="lbl-beaker" class="absolute px-2 py-0.5 rounded bg-slate-900/90 border border-emerald-500/40 text-[11px] text-emerald-200 whitespace-nowrap shadow transition-opacity duration-150">💧 烧杯水浴 (T₂ &gt; T₁ 持续传热)</div>
+                    <div id="lbl-burner" class="absolute px-2 py-0.5 rounded bg-slate-900/90 border border-amber-500/40 text-[11px] text-amber-200 whitespace-nowrap shadow transition-opacity duration-150">🔥 酒精灯 (用外焰加热)</div>
+                </div>
+
+                <!-- Bottom-Left Camera Touch Tip -->
+                <div class="absolute bottom-2.5 left-3 z-10 pointer-events-none">
+                    <span class="px-2.5 py-1 rounded-full bg-slate-900/75 text-[11px] text-slate-400 border border-slate-800">
+                        🖱️ 按住左键拖拽旋转 3D 视角 · 滚轮缩放
+                    </span>
+                </div>
+            </div>
+
+            <!-- Experiment Control Bar -->
+            <div class="glass-panel p-3 rounded-2xl flex flex-wrap items-center justify-between gap-3">
+                <!-- Left: Primary Action Buttons -->
+                <div class="flex items-center gap-2">
+                    <button id="btn-toggle-heat" onclick="toggleHeating()" class="px-4 py-2 rounded-xl font-bold text-xs sm:text-sm bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-white shadow-lg shadow-orange-600/25 flex items-center gap-2 transition active:scale-95">
+                        <span id="heat-icon">🔥</span>
+                        <span id="heat-btn-text">点燃酒精灯并开始记录</span>
+                    </button>
+                    
+                    <button onclick="resetExperiment()" class="px-3 py-2 rounded-xl font-semibold text-xs sm:text-sm bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center gap-1.5 transition active:scale-95">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span>重置实验</span>
+                    </button>
+                </div>
+
+                <!-- Center: Timeline Scrubber -->
+                <div class="flex-1 min-w-[180px] flex items-center gap-2.5 bg-slate-900/90 px-3 py-1.5 rounded-xl border border-slate-800">
+                    <span class="text-xs text-slate-400 whitespace-nowrap">实验进度:</span>
+                    <input id="time-slider" type="range" min="0" max="14" step="0.1" value="0" oninput="onSliderScrub(this.value)" class="w-full accent-cyan-500 cursor-pointer h-1.5 bg-slate-700 rounded-lg">
+                    <span id="slider-val" class="text-xs font-mono text-cyan-400 w-14 text-right">0.0m</span>
+                </div>
+
+                <!-- Right: Speed Toggle -->
+                <div class="flex items-center gap-2">
+                    <div class="flex items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs">
+                        <span class="text-slate-400 px-1.5">倍速:</span>
+                        <button onclick="setSimSpeed(1)" id="spd-1" class="spd-btn px-2 py-1 rounded-lg bg-cyan-600 text-white font-semibold">1x</button>
+                        <button onclick="setSimSpeed(2)" id="spd-2" class="spd-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">2x</button>
+                        <button onclick="setSimSpeed(4)" id="spd-4" class="spd-btn px-2 py-1 rounded-lg text-slate-400 hover:text-white">4x</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Column: Real-Time Graph, Data Log & Physics Principles (5 cols on lg) -->
+        <div class="lg:col-span-5 flex flex-col gap-3 h-full overflow-y-auto pr-0.5">
+            
+            <!-- Real-time Temperature-Time Graph Card -->
+            <div class="glass-panel p-3.5 rounded-2xl flex flex-col gap-2">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-4 rounded bg-cyan-400"></span>
+                        <h2 id="graph-main-title" class="text-sm font-bold text-white">双温度计对比 (T-t) 变化图像</h2>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <label id="lbl-chk-bath-curve" class="flex items-center gap-1.5 text-[11px] text-orange-300 bg-orange-500/10 border border-orange-500/30 px-2 py-0.5 rounded cursor-pointer select-none">
+                            <input type="checkbox" id="chk-show-bath-curve" checked onchange="toggleBathThermometer(this.checked)" class="accent-orange-500 rounded">
+                            <span>显示水浴温度曲线 T₂</span>
+                        </label>
+                        <span id="graph-subtitle" class="text-xs px-2 py-0.5 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/30 font-medium">
+                            冰 · 探究熔化规律
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 2D Graph Canvas -->
+                <div class="relative w-full h-52 sm:h-56 bg-slate-950/90 rounded-xl border border-slate-800 p-2">
+                    <canvas id="graph-canvas" class="w-full h-full block"></canvas>
+                </div>
+
+                <!-- Graph Stage Legend -->
+                <div id="crystalline-legend" class="grid grid-cols-3 gap-1.5 text-[11px] pt-1">
+                    <div id="stage-ab" class="p-2 rounded-lg bg-slate-900/90 border border-slate-800 transition">
+                        <div class="font-bold text-cyan-400">① AB段 (熔化前)</div>
+                        <div class="text-slate-400 mt-0.5">固态 · 吸热升温</div>
+                    </div>
+                    <div id="stage-bc" class="p-2 rounded-lg bg-slate-900/90 border border-slate-800 transition">
+                        <div class="font-bold text-amber-400">② BC段 (熔化中)</div>
+                        <div class="text-slate-400 mt-0.5">T₂&gt;T₁ 持续吸热·T₁不变</div>
+                    </div>
+                    <div id="stage-cd" class="p-2 rounded-lg bg-slate-900/90 border border-slate-800 transition">
+                        <div class="font-bold text-emerald-400">③ CD段 (熔化后)</div>
+                        <div class="text-slate-400 mt-0.5">液态 · 吸热升温</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Automated Data Recording Table (Every 2 min) -->
+            <div class="glass-panel p-3.5 rounded-2xl flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-4 rounded bg-amber-400"></span>
+                        <h2 class="text-sm font-bold text-white">双温度计同步记录表 (对比 T₁ 与 T₂)</h2>
+                    </div>
+                    <span class="text-[11px] text-orange-300 font-medium">★ 观察 BC 段 T₂ 与 T₁ 的温差</span>
+                </div>
+
+                <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-950/80">
+                    <table class="w-full text-center text-xs">
+                        <thead>
+                            <tr id="table-row-time" class="border-b border-slate-800 bg-slate-900/90 text-slate-400">
+                                <th class="py-1.5 px-2.5 text-left font-medium sticky left-0 bg-slate-900">时间 t/min</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr id="table-row-temp" class="border-b border-slate-800/60 font-mono text-cyan-300">
+                                <td class="py-1.5 px-2.5 text-left font-sans font-medium text-cyan-300 sticky left-0 bg-slate-950">物质 T₁/°C</td>
+                            </tr>
+                            <tr id="table-row-bath-temp" class="border-b border-slate-800/60 font-mono text-orange-300">
+                                <td class="py-1.5 px-2.5 text-left font-sans font-medium text-orange-300 sticky left-0 bg-slate-950">水浴 T₂/°C</td>
+                            </tr>
+                            <tr id="table-row-state" class="text-[11px] text-slate-300">
+                                <td class="py-1.5 px-2.5 text-left font-medium text-slate-400 sticky left-0 bg-slate-950">物质状态</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Core Physics Knowledge Analysis Card -->
+            <div class="glass-panel p-3.5 rounded-2xl flex-1 flex flex-col justify-between gap-2">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-4 rounded bg-emerald-400"></span>
+                        <h2 id="analysis-heading" class="text-sm font-bold text-white">核心探究：为什么晶体实验需要小颗粒？</h2>
+                    </div>
+                    <span id="mat-type-pill" class="text-xs px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 font-semibold">
+                        小颗粒 vs 大块对比
+                    </span>
+                </div>
+
+                <div id="live-explanation" class="text-xs text-slate-300 leading-relaxed bg-slate-900/90 p-3 rounded-xl border border-slate-800 space-y-1.5">
+                    <!-- Populated dynamically via JS -->
+                </div>
+
+                <div id="analysis-footer-tips" class="grid grid-cols-2 gap-2 text-[11px] text-slate-400 pt-1">
+                    <div class="bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-cyan-500/30">
+                        <span class="text-cyan-400 font-semibold">★ 为什么需要小颗粒？</span>细碎小颗粒能够与温度计玻璃泡、试管内壁<strong class="text-white">充分接触</strong>，使固体受热均匀，避免外层已熔化、内部仍是硬块。
+                    </div>
+                    <div class="bg-slate-900/60 px-2.5 py-1.5 rounded-lg border border-orange-500/30">
+                        <span class="text-orange-400 font-semibold">★ 大块状的缺点？</span>大块固体内部受热滞后，会导致<strong class="text-white">受热不均</strong>，测出的熔点区间变宽甚至出现虚假温差。
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Physics Exam Key Points Modal -->
+    <div id="exam-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+        <div class="glass-panel max-w-2xl w-full rounded-2xl border border-slate-700 p-5 shadow-2xl space-y-4 max-h-[85vh] overflow-y-auto">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl">📘</span>
+                    <h3 class="text-base font-bold text-white">初中物理必考考点：《探究固体熔化时温度的变化规律》</h3>
+                </div>
+                <button onclick="toggleModal(false)" class="text-slate-400 hover:text-white p-1 rounded-lg bg-slate-800">✕</button>
+            </div>
+
+            <div class="space-y-3 text-xs sm:text-sm text-slate-300 leading-relaxed">
+                <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <h4 class="font-bold text-cyan-400 mb-1">1. 实验器材组装顺序：自下而上</h4>
+                    <p>先固定铁圈（根据酒精灯外焰高度），再放烧杯和试管，最后调整温度计位置（确保温度计玻璃泡完全浸没在待测固体中，且不碰到试管壁和试管底）。</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <h4 class="font-bold text-amber-400 mb-1">2. 为什么选用“细碎小颗粒”及“水浴法”加热？</h4>
+                    <p>① 选用较细碎的晶体颗粒：颗粒越细,越容易与温度计玻璃泡充分接触，受热均匀，防止内部受热滞后。<br>② 水浴法加热：使固体缓慢均匀受热，减缓升温速度，便于准确记录各时刻的温度。</p>
+                </div>
+
+                <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800">
+                    <h4 class="font-bold text-emerald-400 mb-1">3. 晶体与非晶体的核心区别</h4>
+                    <ul class="list-disc list-inside space-y-1 text-slate-300">
+                        <li><strong class="text-white">晶体（冰、海波）：</strong>有固定的熔点。熔化过程中处于<strong class="text-amber-300">固液共存态</strong>，持续吸热，但<strong class="text-amber-300">温度保持不变</strong>。</li>
+                        <li><strong class="text-white">非晶体（石蜡、松香）：</strong>没有固定的熔点。熔化过程中随加热时间增加，先变软、再变稠、再变稀，温度<strong class="text-cyan-300">持续上升</strong>（无固液共存态）。</li>
+                    </ul>
+                </div>
+
+                <div class="p-3 rounded-xl bg-orange-950/40 border border-orange-500/40">
+                    <h4 class="font-bold text-orange-400 mb-1">4. 深度探究：在晶体熔化温度不变时，如何证明它仍在继续吸热？</h4>
+                    <p>① <strong class="text-white">双温度计对比法：</strong>在烧杯水浴中插入水浴温度计 $T_2$，与试管内物质温度计 $T_1$ 对比。熔化过程中水浴温度 $T_2$ 始终高于晶体熔点 $T_1$（即 $T_2 > T_1$）。因为<strong class="text-amber-300">发生热传递的条件是存在温度差</strong>，高温水浴必然在持续向低温试管传递热量。</p>
+                </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+                <button onclick="toggleModal(false)" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-bold">我知道了，继续实验</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入本地离线 Three.js 3D 渲染引擎与实验仿真核心程序 (零网络依赖，单机即开即用) -->
+    <script src="js/three.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>

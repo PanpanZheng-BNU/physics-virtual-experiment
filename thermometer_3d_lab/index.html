@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D物理实验：用温度计测量液体温度 (纯离线单机版)</title>
+    <!-- 本地纯原生样式表：100% 离线自包含，零外部网络依赖，内置图标与系统字体 -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="text-slate-100">
+
+    <!-- 3D 渲染容器 -->
+    <div id="canvas-container"></div>
+
+    <!-- 顶部状态与步骤导航栏 -->
+    <header class="fixed top-0 left-0 right-0 z-20 p-3 md:p-4 pointer-events-none flex flex-col md:flex-row items-center justify-between gap-3">
+        <!-- 标题与任务区 -->
+        <div class="glass-panel px-4 py-2.5 rounded-2xl pointer-events-auto flex flex-wrap items-center gap-3 w-full md:w-auto justify-between md:justify-start">
+            <div class="flex items-center gap-3">
+                <div id="header-icon-box" class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center shadow-lg shadow-sky-500/30 transition-all">
+                    <i class="fa-solid fa-temperature-half text-xl text-white"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 id="task-title" class="font-bold text-sm md:text-base tracking-wide text-white">
+                            探究：测量液体的温度
+                        </h1>
+                        <span id="task-badge" class="text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 font-normal">
+                            热水 60°C~80°C
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-400 hidden sm:block">可切换“热水”与“零下冷却液”，重点注意零下刻度的读数方向</p>
+                </div>
+            </div>
+
+            <!-- 実験任务切换器与重置按钮 -->
+            <div class="flex items-center gap-2">
+                <div class="flex bg-slate-900/90 p-1 rounded-xl border border-slate-700 text-xs">
+                    <button id="btn-mode-hot" onclick="switchLiquidMode('hot')" class="px-2.5 py-1 rounded-lg bg-amber-500/25 text-amber-300 border border-amber-500/40 font-bold transition flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-fire-flame-simple"></i> 测热水 (零上)
+                    </button>
+                    <button id="btn-mode-subzero" onclick="switchLiquidMode('subzero')" class="px-2.5 py-1 rounded-lg text-slate-400 hover:text-slate-200 transition flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-snowflake"></i> 测冰盐水 (零下)
+                    </button>
+                </div>
+                <button onclick="resetExperiment()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 text-xs font-medium transition flex items-center gap-1.5 shadow cursor-pointer">
+                    <i class="fa-solid fa-rotate-right"></i> 重置
+                </button>
+            </div>
+        </div>
+
+        <!-- 4步实验进度条 -->
+        <div class="glass-panel px-3 py-2 rounded-2xl pointer-events-auto flex items-center gap-1 sm:gap-2 overflow-x-auto max-w-full">
+            <div id="step-ind-1" class="step-item flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-bold bg-sky-500/20 text-sky-300 border border-sky-500/40 whitespace-nowrap">
+                <span class="w-5 h-5 rounded-full bg-sky-500 text-white flex items-center justify-center text-[11px]">1</span>
+                <span>挑选温度计</span>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-slate-500"></i>
+            <div id="step-ind-2" class="step-item flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-medium text-slate-400 whitespace-nowrap">
+                <span class="w-5 h-5 rounded-full bg-slate-700 text-slate-300 flex items-center justify-center text-[11px]">2</span>
+                <span>规范放置与稳定</span>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-slate-500"></i>
+            <div id="step-ind-3" class="step-item flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-medium text-slate-400 whitespace-nowrap">
+                <span class="w-5 h-5 rounded-full bg-slate-700 text-slate-300 flex items-center justify-center text-[11px]">3</span>
+                <span>平视读数</span>
+            </div>
+            <i class="fa-solid fa-chevron-right text-[10px] text-slate-500"></i>
+            <div id="step-ind-4" class="step-item flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-xs font-medium text-slate-400 whitespace-nowrap">
+                <span class="w-5 h-5 rounded-full bg-slate-700 text-slate-300 flex items-center justify-center text-[11px]">4</span>
+                <span>记录数据与单位</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- 左侧：实时状态监控与规范检测面板 -->
+    <aside id="diagnostic-panel" class="fixed left-3 md:left-5 top-28 md:top-24 z-20 w-72 md:w-80 pointer-events-none flex flex-col gap-3 transition-opacity duration-300 opacity-0">
+        <div class="glass-panel p-4 rounded-2xl pointer-events-auto">
+            <div class="flex items-center justify-between mb-3">
+                <span class="text-xs font-bold uppercase tracking-wider text-sky-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield-halved"></i> 操作规范实时监测
+                </span>
+                <span id="current-therm-label" class="text-[11px] bg-slate-800 px-2 py-0.5 rounded text-slate-300 border border-slate-700">未选择</span>
+            </div>
+
+            <!-- 4项核心物理规范指标 -->
+            <div class="space-y-2 text-xs">
+                <div id="check-immersed" class="flex items-center justify-between p-2 rounded-xl bg-slate-800/70 border border-slate-700/70">
+                    <span class="flex items-center gap-2 text-slate-300">
+                        <i class="fa-solid fa-droplet text-sky-400 w-4 text-center"></i> 玻璃泡完全浸入液体
+                    </span>
+                    <span class="status-badge px-2 py-0.5 rounded bg-slate-700 text-slate-400 font-medium">未浸入</span>
+                </div>
+
+                <div id="check-wall" class="flex items-center justify-between p-2 rounded-xl bg-slate-800/70 border border-slate-700/70">
+                    <span class="flex items-center gap-2 text-slate-300">
+                        <i class="fa-solid fa-border-none text-amber-400 w-4 text-center"></i> 不碰触烧杯壁
+                    </span>
+                    <span class="status-badge px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">正常</span>
+                </div>
+
+                <div id="check-bottom" class="flex items-center justify-between p-2 rounded-xl bg-slate-800/70 border border-slate-700/70">
+                    <span class="flex items-center gap-2 text-slate-300">
+                        <i class="fa-solid fa-arrows-down-to-line text-rose-400 w-4 text-center"></i> 不碰触烧杯底
+                    </span>
+                    <span class="status-badge px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-medium">正常</span>
+                </div>
+
+                <div id="check-stable" class="flex items-center justify-between p-2 rounded-xl bg-slate-800/70 border border-slate-700/70">
+                    <span class="flex items-center gap-2 text-slate-300">
+                        <i class="fa-solid fa-hourglass-half text-purple-400 w-4 text-center"></i> 液柱示数稳定
+                    </span>
+                    <span class="status-badge px-2 py-0.5 rounded bg-slate-700 text-slate-400 font-medium">等待浸入</span>
+                </div>
+            </div>
+
+            <!-- 稳定进度条 -->
+            <div class="mt-3 pt-3 border-t border-slate-700/60">
+                <div class="flex justify-between text-[11px] text-slate-400 mb-1">
+                    <span>热平衡稳定进度</span>
+                    <span id="stability-percent">0%</span>
+                </div>
+                <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+                    <div id="stability-bar" class="h-full bg-gradient-to-r from-sky-500 to-emerald-400 rounded-full transition-all duration-150" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- 实时错误或引导提示 -->
+            <div id="live-feedback" class="mt-3 p-2.5 rounded-xl bg-sky-500/15 border border-sky-500/30 text-xs text-sky-200 flex items-start gap-2 leading-relaxed">
+                <i class="fa-solid fa-circle-info mt-0.5 text-sky-400 shrink-0"></i>
+                <span id="live-feedback-text">请直接在画面中拖动温度计，或使用下方控制滑块将其放入烧杯中央。</span>
+            </div>
+        </div>
+    </aside>
+
+    <!-- 右侧：高倍光学放大镜（支持俯视/平视/仰视视差模拟） -->
+    <aside id="magnifier-panel" class="fixed right-3 md:right-5 top-28 md:top-24 z-20 w-64 md:w-72 pointer-events-none flex flex-col items-center gap-2 transition-opacity duration-300 opacity-0">
+        <div class="glass-panel p-3.5 rounded-2xl pointer-events-auto w-full flex flex-col items-center">
+            <div class="w-full flex items-center justify-between mb-2">
+                <span class="text-xs font-bold text-amber-300 flex items-center gap-1.5">
+                    <i class="fa-solid fa-magnifying-glass-plus"></i> 刻度局部放大镜
+                </span>
+                <span id="view-angle-badge" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                    未对准
+                </span>
+            </div>
+
+            <!-- 圆形放大镜 Canvas -->
+            <div class="relative w-44 h-44 md:w-48 md:h-48 rounded-full magnifier-ring border-4 border-slate-600 overflow-hidden flex items-center justify-center shadow-inner">
+                <canvas id="scope-canvas" width="220" height="220" class="w-full h-full"></canvas>
+                <!-- 视线基准虚线 (高精度单条水平基准线) -->
+                <div id="eye-line-indicator" class="absolute inset-x-0 top-1/2 -translate-y-1/2 border-t-2 border-dashed border-sky-500/80 pointer-events-none flex items-center justify-between px-2">
+                    <span class="text-[10px] font-bold bg-sky-600 text-white px-1.5 py-0.5 rounded shadow -translate-y-1/2">视线</span>
+                </div>
+            </div>
+
+            <p id="parallax-hint" class="text-[11px] text-slate-300 text-center mt-2 leading-normal">
+                提示：俯视读数偏大，仰视读数偏小。读数时玻璃泡必须继续留在液体中！
+            </p>
+            <div id="subzero-reading-tip" class="hidden w-full mt-1.5 p-2 rounded-xl bg-cyan-500/15 border border-cyan-500/30 text-[11px] text-cyan-200 leading-snug">
+                <i class="fa-solid fa-snowflake text-cyan-400 mr-1"></i><strong>零下读数秘诀：</strong>液面在 0°C 以下，刻度<strong>由 0 往下数值递增</strong>（从0往下数格），记录时切勿漏写负号 <strong>“-”</strong>！
+            </div>
+        </div>
+    </aside>
+
+    <!-- 底部：分步交互工作台 -->
+    <main class="fixed bottom-3 left-3 right-3 md:left-1/2 md:-translate-x-1/2 md:w-[760px] z-20 pointer-events-none">
+        
+        <!-- 步骤 1：根据任务挑选温度计 -->
+        <section id="panel-step-1" class="glass-panel p-4 md:p-5 rounded-2xl pointer-events-auto">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 pb-2 border-b border-slate-700/70">
+                <div>
+                    <h2 class="text-base font-bold text-white flex items-center gap-2">
+                        <span class="w-6 h-6 rounded-lg bg-sky-500 text-slate-950 font-black flex items-center justify-center text-xs">1</span>
+                        第一步：根据待测液体挑选合适的温度计
+                    </h2>
+                    <p id="step1-task-desc" class="text-xs text-slate-300 mt-0.5">
+                        当前任务：测量烧杯中一杯<strong class="text-amber-300">刚刚加热的热水（预估温度约 60°C ~ 80°C）</strong>。请选择最恰当的温度计：
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <!-- 选项 A：寒暑表 -->
+                <button onclick="selectThermometer('weather')" class="glass-card p-3.5 rounded-xl text-left flex flex-col justify-between group cursor-pointer">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-bold text-sm text-white group-hover:text-sky-300 transition">A. 家用寒暑表</span>
+                            <span class="text-[11px] px-2 py-0.5 rounded bg-sky-500/20 text-sky-300">煤油</span>
+                        </div>
+                        <div class="text-xs text-slate-300 space-y-1">
+                            <p><span class="text-slate-400">量程：</span><strong>-30°C ~ 50°C</strong></p>
+                            <p><span class="text-slate-400">分度值：</span>1°C</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-700/50 flex items-center justify-between text-xs text-sky-400 font-medium">
+                        <span>点击选用</span>
+                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+                    </div>
+                </button>
+
+                <!-- 选项 B：实验室温度计 (正确) -->
+                <button onclick="selectThermometer('lab')" class="glass-card p-3.5 rounded-xl text-left flex flex-col justify-between group cursor-pointer">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-bold text-sm text-white group-hover:text-sky-300 transition">B. 实验室用温度计</span>
+                            <span class="text-[11px] px-2 py-0.5 rounded bg-rose-500/20 text-rose-300">水银/红液</span>
+                        </div>
+                        <div class="text-xs text-slate-300 space-y-1">
+                            <p><span class="text-slate-400">量程：</span><strong>-20°C ~ 110°C</strong></p>
+                            <p><span class="text-slate-400">分度值：</span>1°C</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-700/50 flex items-center justify-between text-xs text-sky-400 font-medium">
+                        <span>点击选用</span>
+                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+                    </div>
+                </button>
+
+                <!-- 选项 C：体温计 -->
+                <button onclick="selectThermometer('clinical')" class="glass-card p-3.5 rounded-xl text-left flex flex-col justify-between group cursor-pointer">
+                    <div>
+                        <div class="flex items-center justify-between mb-1.5">
+                            <span class="font-bold text-sm text-white group-hover:text-sky-300 transition">C. 医用体温计</span>
+                            <span class="text-[11px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300">带缩口</span>
+                        </div>
+                        <div class="text-xs text-slate-300 space-y-1">
+                            <p><span class="text-slate-400">量程：</span><strong>35°C ~ 42°C</strong></p>
+                            <p><span class="text-slate-400">分度值：</span>0.1°C</p>
+                        </div>
+                    </div>
+                    <div class="mt-3 pt-2 border-t border-slate-700/50 flex items-center justify-between text-xs text-sky-400 font-medium">
+                        <span>点击选用</span>
+                        <i class="fa-solid fa-arrow-right group-hover:translate-x-1 transition"></i>
+                    </div>
+                </button>
+            </div>
+
+            <div id="step1-error" class="hidden mt-3 p-2.5 rounded-xl bg-rose-500/20 border border-rose-500/40 text-xs text-rose-200 flex items-center gap-2">
+                <i class="fa-solid fa-triangle-exclamation text-rose-400 text-sm"></i>
+                <span id="step1-error-text"></span>
+            </div>
+        </section>
+
+        <!-- 步骤 2 & 3 & 4 综合操控台 -->
+        <section id="panel-workspace" class="hidden glass-panel p-4 rounded-2xl pointer-events-auto">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                
+                <!-- 左侧：温度计空间位置微调与快速预设 -->
+                <div class="md:col-span-5 space-y-2.5 border-b md:border-b-0 md:border-r border-slate-700/70 pb-3 md:pb-0 md:pr-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-sky-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrows-up-down-left-right"></i> 温度计位置控制 (可拖拽3D模型)
+                        </span>
+                        <button onclick="setQuickPosition('standard')" class="text-[11px] px-2 py-0.5 rounded bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-500/30 transition">
+                            一键规范浸入
+                        </button>
+                    </div>
+
+                    <!-- 水平位置滑块 -->
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="w-16 text-slate-400 shrink-0">左右位置:</span>
+                        <input id="slider-x" type="range" min="-2.2" max="2.2" step="0.05" value="0" class="w-full accent-sky-500 cursor-pointer">
+                    </div>
+
+                    <!-- 垂直高度滑块 -->
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="w-16 text-slate-400 shrink-0">上下深度:</span>
+                        <input id="slider-y" type="range" min="1.25" max="6.2" step="0.05" value="5.2" class="w-full accent-sky-500 cursor-pointer">
+                    </div>
+
+                    <!-- 常见错误演示快捷按钮 -->
+                    <div class="flex flex-wrap gap-1.5 pt-1">
+                        <button onclick="setQuickPosition('wall')" class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                            演示：紧贴杯壁
+                        </button>
+                        <button onclick="setQuickPosition('bottom')" class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                            演示：触碰杯底
+                        </button>
+                        <button onclick="setQuickPosition('shallow')" class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                            演示：未全浸入
+                        </button>
+                        <button onclick="setQuickPosition('out')" class="text-[11px] px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 transition">
+                            演示：拿出液面读数
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 中间：读数视线切换 (步骤3) -->
+                <div class="md:col-span-3 space-y-2 border-b md:border-b-0 md:border-r border-slate-700/70 pb-3 md:pb-0 md:pr-4">
+                    <div class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-eye"></i> 读数视线角度
+                    </div>
+                    <div class="grid grid-cols-3 md:grid-cols-1 gap-1.5">
+                        <button id="btn-view-down" onclick="setEyeMode('down')" class="px-2.5 py-1.5 rounded-xl text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center justify-between transition">
+                            <span><i class="fa-solid fa-arrow-trend-down mr-1 text-rose-400"></i>俯视 (偏高)</span>
+                            <span class="text-[10px] opacity-60">-25°</span>
+                        </button>
+                        <button id="btn-view-level" onclick="setEyeMode('level')" class="px-2.5 py-1.5 rounded-xl text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center justify-between transition">
+                            <span><i class="fa-solid fa-equals mr-1 text-emerald-400"></i>平视 (正确)</span>
+                            <span class="text-[10px] opacity-60">0°</span>
+                        </button>
+                        <button id="btn-view-up" onclick="setEyeMode('up')" class="px-2.5 py-1.5 rounded-xl text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 flex items-center justify-between transition">
+                            <span><i class="fa-solid fa-arrow-trend-up mr-1 text-amber-400"></i>仰视 (偏低)</span>
+                            <span class="text-[10px] opacity-60">+25°</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 右侧：记录数据与单位 (步骤4) -->
+                <div class="md:col-span-4 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                            <i class="fa-solid fa-pen-to-square"></i> 记录实验数据与单位
+                        </span>
+                        <span id="record-sign-hint" class="text-[11px] text-slate-400">保留整数即可</span>
+                    </div>
+
+                    <div class="flex items-center gap-1.5">
+                        <button onclick="toggleMinusSign()" title="切换正负号" class="px-2.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-cyan-300 shrink-0 transition cursor-pointer">
+                            ±负号
+                        </button>
+                        <input id="input-temp-val" type="number" step="0.5" placeholder="如 68 或 -14" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-600 text-sm text-white focus:outline-none focus:border-sky-400">
+                        <select id="input-temp-unit" class="px-2 py-2 rounded-xl bg-slate-900/90 border border-slate-600 text-sm text-white focus:outline-none focus:border-sky-400 cursor-pointer">
+                            <option value="">单位</option>
+                            <option value="°C">°C (摄氏度)</option>
+                            <option value="°F">°F (华氏度)</option>
+                            <option value="K">K (开尔文)</option>
+                        </select>
+                    </div>
+
+                    <button onclick="submitRecord()" class="w-full py-2 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-check-double"></i> 提交实验记录
+                    </button>
+                </div>
+
+            </div>
+        </section>
+    </main>
+
+    <!-- 实验成功总结弹窗 -->
+    <div id="success-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/75 backdrop-blur-md p-4">
+        <div class="glass-panel max-w-md w-full p-6 rounded-3xl border border-emerald-500/40 text-center space-y-4">
+            <div class="w-16 h-16 rounded-2xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center mx-auto text-3xl shadow-lg shadow-emerald-500/20">
+                <i class="fa-solid fa-award"></i>
+            </div>
+            <h3 class="text-xl font-black text-white">实验圆满完成！</h3>
+            <p id="success-summary" class="text-sm text-slate-300 leading-relaxed"></p>
+            <div class="bg-slate-900/80 p-3.5 rounded-2xl text-left text-xs space-y-1.5 text-slate-300 border border-slate-800">
+                <div class="font-bold text-sky-400 mb-1">核心实验要点回顾：</div>
+                <p>1. <strong>选量程：</strong>估测待测液体温度，选用量程覆盖待测温度的实验室用液体温度计（-20°C~110°C）。</p>
+                <p>2. <strong>巧放置：</strong>玻璃泡全部浸入被测液体，<strong>不碰容器底、不碰容器壁</strong>。</p>
+                <p>3. <strong>稳读数：</strong>待液柱稳定后再读数，读数时<strong>玻璃泡必须继续留在液体中</strong>。</p>
+                <p>4. <strong>看零线：</strong>平视液面；若液面在 0°C 刻度线以下，应<strong>从 0°C 由上往下读数</strong>并记为负数（如 -14°C），切勿从 -20°C 往上顺数！</p>
+            </div>
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-2">
+                <button onclick="closeModalAndNewTemp('same')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600 font-bold text-xs transition cursor-pointer">
+                    同类型换个温度再测
+                </button>
+                <button id="modal-switch-mode-btn" onclick="closeModalAndNewTemp('switch')" class="w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition cursor-pointer">
+                    挑战测量零下冷却液
+                </button>
+            </div>
+        </div>
+    </div>
+    <!-- 引入本地离线 Three.js 引擎与实验交互主程序 -->
+    <script src="js/three.min.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
