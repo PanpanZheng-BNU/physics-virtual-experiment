@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>凸透镜成像规律总结交互示意图</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部标题与核心口诀横幅 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-800 shrink-0">
+          <!-- 凸透镜图标 SVG -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2C9 6.5 9 17.5 12 22C15 17.5 15 6.5 12 2Z" fill="#bae6fd" />
+            <line x1="2" y1="12" x2="22" y2="12" stroke-dasharray="2 2" stroke="#64748b" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+            凸透镜成像规律总结交互示意图
+          </h1>
+          <p class="text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 border border-amber-200/80 rounded-lg px-2.5 py-0.5 mt-1 inline-block">
+            口诀：一焦分虚实，二焦分大小；物近像远像变大（虚像同侧相反）
+          </p>
+        </div>
+      </div>
+
+      <!-- 五个关键位置快捷跳转按钮 -->
+      <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+        <button class="zone-jump-btn px-2.5 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 text-sky-900 text-xs font-semibold transition" data-u="26.0">
+          照相机 (u &gt; 2f)
+        </button>
+        <button class="zone-jump-btn px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition" data-u="20.0">
+          分界点 (u = 2f)
+        </button>
+        <button class="zone-jump-btn px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-semibold transition" data-u="15.0">
+          投影仪 (f &lt; u &lt; 2f)
+        </button>
+        <button class="zone-jump-btn px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-semibold transition" data-u="10.0">
+          分界点 (u = f)
+        </button>
+        <button class="zone-jump-btn px-2.5 py-1.5 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-semibold transition" data-u="6.0">
+          放大镜 (u &lt; f)
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- 模块一：全区间交互光具座 + 实时成像结果窗 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+      <!-- 左侧：全区间交互光具座 (占 8 列) -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+            <span id="zoneDot" class="inline-block w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+            <span>全区间交互光路图</span>
+            <span class="hidden sm:inline text-xs font-normal text-slate-400">（左右拖动物体穿越 2F 与 F 观察规律变化）</span>
+          </div>
+
+          <div class="flex items-center gap-3 text-xs sm:text-sm">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+              <input type="checkbox" id="toggleZones" checked class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500" />
+              <span>区间色带</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+              <input type="checkbox" id="toggleRays" checked class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500" />
+              <span>光线方向</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 主光具座画布 -->
+        <div class="relative flex-1 min-h-[320px] sm:min-h-[370px] bg-white">
+          <canvas id="summaryBenchCanvas" class="w-full h-full block"></canvas>
+
+          <!-- 右上角当前分区状态徽章 -->
+          <div class="absolute top-3 right-3 pointer-events-none">
+            <div id="benchStateBadge" class="px-3 py-1.5 rounded-xl text-xs font-bold shadow-sm bg-sky-100 text-sky-900 border border-sky-300">
+              照相机区间 (u &gt; 2f)：倒立、缩小实像
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时滑块调节条 -->
+        <div class="px-4 py-3 bg-slate-50/70 border-t border-slate-200 space-y-1.5">
+          <div class="flex items-center justify-between text-xs sm:text-sm">
+            <span class="font-semibold text-slate-700">拖动调节物距 u（焦距 f = 10.0 cm，二倍焦距 2f = 20.0 cm）：</span>
+            <span class="font-bold text-sky-800 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
+              u = <span id="labelU">26.0</span> cm
+            </span>
+          </div>
+          <input type="range" id="sliderU" min="4.0" max="34.0" step="0.2" value="26.0" class="w-full" />
+          <div class="flex justify-between text-[11px] font-medium text-slate-500">
+            <span class="text-emerald-700">4 cm（放大镜 u &lt; f）</span>
+            <span class="text-slate-700">10 cm (F)</span>
+            <span class="text-amber-700">15 cm（投影仪 f &lt; u &lt; 2f）</span>
+            <span class="text-slate-700">20 cm (2F)</span>
+            <span class="text-sky-700">34 cm（照相机 u &gt; 2f）</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：实时成像特点与光学应用卡片 (占 4 列) -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-semibold text-slate-700">当前成像结果与实际应用</span>
+          <span id="appTagBadge" class="px-2.5 py-0.5 rounded-lg text-xs font-bold bg-sky-100 text-sky-800">应用：照相机</span>
+        </div>
+
+        <!-- 实物 vs 成像 大小与正倒对比画布 -->
+        <div class="flex-1 flex flex-col items-center justify-center p-4 bg-slate-900 min-h-[210px]">
+          <canvas id="compareCanvas" class="w-full h-full max-h-[200px] block"></canvas>
+        </div>
+
+        <!-- 4 项关键参数读数 -->
+        <div class="grid grid-cols-2 border-t border-slate-200 divide-x divide-y divide-slate-200 text-center bg-white">
+          <div class="p-2.5">
+            <div class="text-[11px] text-slate-500">物距区间</div>
+            <div id="valRange" class="text-sm font-bold text-sky-800 mt-0.5">u &gt; 2f</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-[11px] text-slate-500">像距范围 / 数值</div>
+            <div id="valVRange" class="text-sm font-bold text-slate-800 mt-0.5">f &lt; v &lt; 2f (16.3 cm)</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-[11px] text-slate-500">像的正倒与虚实</div>
+            <div id="valNature" class="text-sm font-bold text-emerald-700 mt-0.5">倒立、缩小的实像</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-[11px] text-slate-500">放大倍率 (|v|/u)</div>
+            <div id="valMag" class="text-sm font-bold text-amber-800 mt-0.5">0.63 ×（缩小）</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模块二：三大核心应用原理示意图对比（对应总结示意图三大色块，点击可联动上方演示） -->
+    <div class="space-y-3">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-2 h-5 rounded-full bg-sky-600 inline-block"></span>
+          三大光学仪器成像原理对比示意图（点击卡片切换演示）
+        </h2>
+        <span class="text-xs text-slate-500 hidden sm:inline">点击任意一张原理卡片，上方光具座自动演示该状态</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <!-- 卡片 1：照相机原理 (u > 2f) -->
+        <div id="cardCamera" data-u="26.0" class="app-card cursor-pointer rounded-2xl border-2 border-sky-400 bg-sky-50/70 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-sm sm:text-base font-bold text-sky-950">1. 照相机原理（u &gt; 2f）</span>
+              <p class="text-xs text-sky-800 mt-0.5">像距 f &lt; v &lt; 2f ｜ <strong>倒立、缩小的实像</strong></p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-sky-200/80 text-sky-900 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+            </div>
+          </div>
+          <div class="bg-white/90 rounded-xl border border-sky-200/80 h-[135px] overflow-hidden">
+            <canvas id="miniCardCamera" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- 卡片 2：投影仪原理 (f < u < 2f) -->
+        <div id="cardProjector" data-u="15.0" class="app-card cursor-pointer rounded-2xl border-2 border-transparent bg-amber-50/80 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-sm sm:text-base font-bold text-amber-950">2. 投影仪原理（f &lt; u &lt; 2f）</span>
+              <p class="text-xs text-amber-900 mt-0.5">像距 v &gt; 2f ｜ <strong>倒立、放大的实像</strong></p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-amber-200/80 text-amber-900 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <rect x="2" y="7" width="20" height="10" rx="2" />
+                <circle cx="15" cy="12" r="3" />
+                <line x1="6" y1="10" x2="9" y2="10" />
+                <line x1="6" y1="14" x2="9" y2="14" />
+              </svg>
+            </div>
+          </div>
+          <div class="bg-white/90 rounded-xl border border-amber-200/80 h-[135px] overflow-hidden">
+            <canvas id="miniCardProjector" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+
+        <!-- 卡片 3：放大镜原理 (u < f) -->
+        <div id="cardMagnifier" data-u="6.0" class="app-card cursor-pointer rounded-2xl border-2 border-transparent bg-emerald-50/80 p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between gap-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-sm sm:text-base font-bold text-emerald-950">3. 放大镜原理（u &lt; f）</span>
+              <p class="text-xs text-emerald-900 mt-0.5">物像同侧 ｜ <strong>正立、放大的虚像</strong></p>
+            </div>
+            <div class="w-9 h-9 rounded-xl bg-emerald-200/80 text-emerald-900 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <circle cx="11" cy="11" r="7" />
+                <line x1="20" y1="20" x2="16.2" y2="16.2" stroke-linecap="round" />
+              </svg>
+            </div>
+          </div>
+          <div class="bg-white/90 rounded-xl border border-emerald-200/80 h-[135px] overflow-hidden">
+            <canvas id="miniCardMagnifier" class="w-full h-full block"></canvas>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 模块三：凸透镜成像规律完整汇总表（随当前物距自动高亮对应行） -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden mb-4">
+      <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800">凸透镜成像规律总表（自动高亮当前所在区间）</h3>
+        <span class="text-xs text-slate-500">点击表格任意行可直接定位</span>
+      </div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="bg-slate-100/80 text-slate-700 border-b border-slate-200">
+              <th class="py-2.5 px-3 sm:px-4 font-semibold">物距与焦距关系</th>
+              <th class="py-2.5 px-3 sm:px-4 font-semibold">像距与焦距关系</th>
+              <th class="py-2.5 px-3 sm:px-4 font-semibold">像的性质（正倒、大小、虚实）</th>
+              <th class="py-2.5 px-3 sm:px-4 font-semibold">物像位置</th>
+              <th class="py-2.5 px-3 sm:px-4 font-semibold">典型应用</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-200">
+            <tr id="row-gt2f" data-u="26.0" class="rule-row cursor-pointer hover:bg-sky-50/70 transition-colors">
+              <td class="py-2.5 px-3 sm:px-4 font-bold text-sky-800">u &gt; 2f</td>
+              <td class="py-2.5 px-3 sm:px-4 font-medium">f &lt; v &lt; 2f</td>
+              <td class="py-2.5 px-3 sm:px-4 font-semibold text-slate-800">倒立、缩小的实像</td>
+              <td class="py-2.5 px-3 sm:px-4 text-slate-600">异侧</td>
+              <td class="py-2.5 px-3 sm:px-4"><span class="px-2 py-0.5 rounded bg-sky-100 text-sky-800 font-semibold">照相机</span></td>
+            </tr>
+            <tr id="row-eq2f" data-u="20.0" class="rule-row cursor-pointer hover:bg-slate-100 transition-colors">
+              <td class="py-2.5 px-3 sm:px-4 font-bold text-slate-800">u = 2f（大小分界点）</td>
+              <td class="py-2.5 px-3 sm:px-4 font-medium">v = 2f</td>
+              <td class="py-2.5 px-3 sm:px-4 font-semibold text-slate-800">倒立、等大的实像</td>
+              <td class="py-2.5 px-3 sm:px-4 text-slate-600">异侧</td>
+              <td class="py-2.5 px-3 sm:px-4"><span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-semibold">测焦距</span></td>
+            </tr>
+            <tr id="row-between" data-u="15.0" class="rule-row cursor-pointer hover:bg-amber-50/70 transition-colors">
+              <td class="py-2.5 px-3 sm:px-4 font-bold text-amber-800">f &lt; u &lt; 2f</td>
+              <td class="py-2.5 px-3 sm:px-4 font-medium">v &gt; 2f</td>
+              <td class="py-2.5 px-3 sm:px-4 font-semibold text-slate-800">倒立、放大的实像</td>
+              <td class="py-2.5 px-3 sm:px-4 text-slate-600">异侧</td>
+              <td class="py-2.5 px-3 sm:px-4"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-semibold">投影仪 / 幻灯机</span></td>
+            </tr>
+            <tr id="row-eqf" data-u="10.0" class="rule-row cursor-pointer hover:bg-slate-100 transition-colors">
+              <td class="py-2.5 px-3 sm:px-4 font-bold text-slate-800">u = f（虚实分界点）</td>
+              <td class="py-2.5 px-3 sm:px-4 font-medium">—（平行光）</td>
+              <td class="py-2.5 px-3 sm:px-4 font-semibold text-rose-700">不成像（折射光线平行）</td>
+              <td class="py-2.5 px-3 sm:px-4 text-slate-600">—</td>
+              <td class="py-2.5 px-3 sm:px-4"><span class="px-2 py-0.5 rounded bg-slate-200 text-slate-800 font-semibold">获平行光 / 测焦距</span></td>
+            </tr>
+            <tr id="row-ltf" data-u="6.0" class="rule-row cursor-pointer hover:bg-emerald-50/70 transition-colors">
+              <td class="py-2.5 px-3 sm:px-4 font-bold text-emerald-800">u &lt; f</td>
+              <td class="py-2.5 px-3 sm:px-4 font-medium">|v| &gt; u</td>
+              <td class="py-2.5 px-3 sm:px-4 font-semibold text-emerald-800">正立、放大的虚像</td>
+              <td class="py-2.5 px-3 sm:px-4 text-slate-600">同侧</td>
+              <td class="py-2.5 px-3 sm:px-4"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">放大镜</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+
+  <script src="./js/app.js"></script>
+</body>
+</html>

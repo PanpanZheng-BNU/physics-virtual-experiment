@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>放大镜原理与虚像成因交互演示 — 凸透镜成像应用</title>
+  <!-- 引入 Tailwind CSS 进行响应式布局 -->
+  <script src="js/tailwind.min.js"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans SC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7fa;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #7c3aed;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(124, 58, 237, 0.35);
+      margin-top: -7px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #6d28d9;
+    }
+
+    canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部标题栏 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-violet-100 border border-violet-200 flex items-center justify-center text-violet-700 shrink-0">
+          <!-- 放大镜图标 SVG -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="7" fill="#ede9fe" />
+            <line x1="20" y1="20" x2="16.2" y2="16.2" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">
+            放大镜工作原理与虚像成因交互演示
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500">
+            在凸透镜一倍焦距以内（u &lt; f）移动物体，观察发散折射光线如何反向延长形成正立、放大的虚像
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnDemoMax" class="px-3.5 py-2 rounded-xl bg-violet-600 hover:bg-violet-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7" />
+            <path d="M11 8v6M8 11h6M20 20l-3.5-3.5" />
+          </svg>
+          演示高倍率放大
+        </button>
+        <button id="btnReset" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs sm:text-sm font-medium transition">
+          重置实验
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- 核心双栏演示区 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+      <!-- 左侧：放大镜光路与反向延长线示意图 (占 8 列) -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-violet-600"></span>
+            <span>放大镜光路与虚像成因图（u &lt; f）</span>
+            <span class="hidden sm:inline text-xs font-normal text-slate-400">（可直接左右拖动物体）</span>
+          </div>
+
+          <!-- 光路辅助开关 -->
+          <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+              <input type="checkbox" id="toggleExtensions" checked class="w-4 h-4 rounded text-violet-600 focus:ring-violet-500" />
+              <span>显示反向延长线</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+              <input type="checkbox" id="toggleScreenTest" class="w-4 h-4 rounded text-violet-600 focus:ring-violet-500" />
+              <span>尝试用光屏承接</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 主画布区域 -->
+        <div class="relative flex-1 min-h-[320px] sm:min-h-[380px] bg-white">
+          <canvas id="magCanvas" class="w-full h-full block"></canvas>
+
+          <!-- 底部状态提示 -->
+          <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="bg-slate-800/80 backdrop-blur-sm text-white text-xs px-3 py-1.5 rounded-lg shadow-sm">
+              💡 提示：左右拖动蓝色<span class="text-sky-300 font-semibold">被观察物体</span>（保持在焦点 F 以内）
+            </div>
+            <div id="virtualStatusBadge" class="px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm bg-violet-100 text-violet-800 border border-violet-300">
+              ✓ 正立、放大虚像（放大 2.5 倍）
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时物理参数条 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-slate-200 bg-slate-50/70 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-center">
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">焦距 (f)</div>
+            <div class="text-base font-bold text-slate-800"><span id="valFocal">15.0</span> cm</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">物距 (u &lt; f)</div>
+            <div class="text-base font-bold text-sky-700"><span id="valU">9.0</span> cm</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">虚像距 (|v|，物像同侧)</div>
+            <div class="text-base font-bold text-violet-700"><span id="valV">22.5</span> cm</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">成像性质</div>
+            <div id="valNature" class="text-sm font-bold text-emerald-700 mt-0.5">正立、放大虚像 (2.5×)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：透过放大镜看到的视野 (占 4 列) -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+            <svg class="w-4 h-4 text-violet-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>透过放大镜看到的画面</span>
+          </div>
+
+          <!-- 观察标本切换 -->
+          <div class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg text-xs">
+            <button data-sample="bug" class="sample-btn px-2 py-1 rounded-md bg-white text-slate-800 font-semibold shadow-sm transition">七星瓢虫</button>
+            <button data-sample="text" class="sample-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">小字“物理”</button>
+            <button data-sample="arrow" class="sample-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">箭头</button>
+          </div>
+        </div>
+
+        <!-- 肉眼原大小对比开关 -->
+        <div class="px-4 py-2 bg-violet-50/80 border-b border-violet-100 flex items-center justify-between">
+          <span class="text-xs font-medium text-violet-900">虚线框：肉眼直接观察原大小</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-violet-800">
+            <input type="checkbox" id="toggleNakedRef" checked class="w-3.5 h-3.5 rounded text-violet-600" />
+            <span>显示对比框</span>
+          </label>
+        </div>
+
+        <!-- 圆形放大镜视野画布 -->
+        <div class="flex-1 flex flex-col items-center justify-center p-4 bg-slate-900 relative min-h-[260px]">
+          <canvas id="lensViewCanvas" class="w-full h-full max-w-[260px] max-h-[260px] aspect-square block"></canvas>
+
+          <div class="w-full max-w-[260px] mt-3 flex items-center justify-between text-xs text-slate-300">
+            <span>当前视觉放大倍率</span>
+            <span id="magBadgeText" class="font-bold text-violet-300 text-sm">2.50 倍（正立）</span>
+          </div>
+        </div>
+
+        <div class="p-3.5 bg-violet-50/70 border-t border-violet-100 text-xs text-slate-700 leading-relaxed">
+          <span class="font-semibold text-violet-900">虚像为什么光屏承接不到？</span>
+          光线经过放大镜后是<strong>发散</strong>的，没有实际光线在像点汇聚。人眼逆着发散光线看去，感觉光线好像是从后方的交点（<strong>虚像</strong>）射出来的。
+        </div>
+      </div>
+    </div>
+
+    <!-- 物距调节滑块与探究情景 -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 space-y-4">
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <label for="sliderU" class="text-sm font-semibold text-violet-900 flex items-center gap-2">
+            <span class="w-3 h-3 rounded-sm bg-violet-600 inline-block"></span>
+            调节物距 u（物体始终位于焦点 F 以内：0 &lt; u &lt; 15 cm）
+          </label>
+          <span class="text-sm font-bold text-violet-700 bg-violet-50 px-2.5 py-0.5 rounded-lg border border-violet-200">
+            u = <span id="labelU">9.0</span> cm（焦距 f = 15.0 cm）
+          </span>
+        </div>
+        <input type="range" id="sliderU" min="3.0" max="12.0" step="0.2" value="9.0" class="w-full" />
+        <div class="flex justify-between text-xs text-slate-400">
+          <span>3.0 cm (紧贴物体：放大倍数较小)</span>
+          <span>7.5 cm (1/2 焦距处：放大 2 倍)</span>
+          <span>12.0 cm (靠近焦点 F：放大 5 倍)</span>
+        </div>
+      </div>
+
+      <!-- 课堂探究快捷情景 -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500 mr-1">课堂探究情景：</span>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-violet-100 hover:text-violet-800 text-slate-700 text-xs font-medium transition" data-u="4.0" data-screen="false">
+          ① 放大镜紧贴物体 (u = 4.0 cm，放大 1.36 倍)
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-violet-100 hover:text-violet-800 text-slate-700 text-xs font-medium transition" data-u="7.5" data-screen="false">
+          ② 物体在一半焦距处 (u = 7.5 cm，放大 2.00 倍)
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-violet-100 hover:text-violet-800 text-slate-700 text-xs font-medium transition" data-u="11.5" data-screen="false">
+          ③ 适当拉远靠近焦点 (u = 11.5 cm，放大 4.29 倍)
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-violet-100 hover:text-violet-800 text-slate-700 text-xs font-medium transition" data-u="9.0" data-screen="true">
+          ④ 验证虚像：尝试用光屏承接
+        </button>
+      </div>
+    </div>
+
+    <!-- 底部原理对比与学生探究打卡 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pb-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-violet-100 text-violet-700 flex items-center justify-center text-sm font-bold">1</span>
+          放大镜成像规律与实像/虚像对比
+        </h2>
+        <ul class="space-y-2 text-sm text-slate-600 leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="text-violet-600 font-bold mt-0.5">•</span>
+            <span><strong>成像条件：</strong>物体到凸透镜的距离小于一倍焦距（<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">u &lt; f</code>），成<strong class="text-violet-700">正立、放大的虚像</strong>，且像与物体在凸透镜的<strong>同侧</strong>。</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-violet-600 font-bold mt-0.5">•</span>
+            <span><strong>调节口诀（注意与实像相反！）：</strong>在焦点以内成虚像时，遵循“<span class="bg-violet-100 text-violet-900 font-semibold px-2 py-0.5 rounded">物远像远像变大</span>”。想要看到更大的字，应将放大镜<strong>适当远离物体</strong>（但不能超过焦点 F）。</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-violet-600 font-bold mt-0.5">•</span>
+            <span><strong>实像与虚像的本质区别：</strong>实像由<strong>实际光线汇聚</strong>而成（能用光屏承接，且都是倒立的）；虚像由<strong>折射光线的反向延长线相交</strong>而成（光屏承接不到，都是正立的）。</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">2</span>
+            动手探究小任务（实时自动检测）
+          </h2>
+          <span id="taskCounter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">已完成 0 / 3</span>
+        </div>
+        <div class="space-y-2.5 text-sm">
+          <div id="task1" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-3 transition-colors">
+            <span class="task-icon w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs font-bold text-transparent shrink-0">✓</span>
+            <span class="text-slate-700"><strong>任务一（物远像远像变大）：</strong>将物距增大至 <code class="text-violet-700 font-semibold">u ≥ 11.0 cm</code>（靠近焦点内侧），观察放大倍数达到 3.7 倍以上。</span>
+          </div>
+          <div id="task2" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-3 transition-colors">
+            <span class="task-icon w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs font-bold text-transparent shrink-0">✓</span>
+            <span class="text-slate-700"><strong>任务二（验证虚像性质）：</strong>勾选“尝试用光屏承接”，观察为什么无论放在哪一侧，光屏上都无法形成清晰的像。</span>
+          </div>
+          <div id="task3" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-3 transition-colors">
+            <span class="task-icon w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs font-bold text-transparent shrink-0">✓</span>
+            <span class="text-slate-700"><strong>任务三（观察精细文字）：</strong>在右侧放大镜窗口切换为“小字‘物理’”，对比虚线框内的肉眼原大小。</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * 放大镜原理与虚像成因交互演示 — 虚像光学引擎与渲染逻辑
+     * ============================================================================
+     */
+
+    const state = {
+      f: 15.0,               // 凸透镜焦距 (cm)
+      u: 9.0,                // 物距 (cm)，始终 3.0 <= u <= 12.0 < f
+      objectHeight: 1.6,     // 物体高度 (cm)
+      sampleType: 'bug',     // 观察标本: 'bug' | 'text' | 'arrow'
+      showExtensions: true,  // 显示折射光线的反向延长线
+      showScreenTest: false, // 显示光屏承接测试
+      showNakedRef: true,    // 右侧视野显示肉眼原大小对比框
+      dragging: false,
+      dragOffsetCm: 0,
+      hoverObject: false,
+      animatingU: false,
+      targetU: 9.0,
+      completedTasks: {
+        task1: false,
+        task2: false,
+        task3: false
+      }
+    };
+
+    const magCanvas = document.getElementById('magCanvas');
+    const magCtx = magCanvas.getContext('2d');
+    const lensViewCanvas = document.getElementById('lensViewCanvas');
+    const viewCtx = lensViewCanvas.getContext('2d');
+
+    const coord = {
+      scale: 8,
+      lensX: 480,
+      axisY: 220
+    };
+
+    /**
+     * 放大镜虚像物理公式计算 (u < f)
+     * 1/u + 1/v = 1/f => v = - (u * f) / (f - u) < 0
+     */
+    function calculateVirtualOptics() {
+      const { u, f, objectHeight } = state;
+      const vAbs = (u * f) / (f - u);        // 虚像距绝对值 (cm)，位于透镜左侧 -vAbs 处
+      const magnification = f / (f - u);     // 放大倍数 (> 1)
+      const imageHeight = objectHeight * magnification; // 正立虚像高度 (> 0)
+
+      return {
+        vAbs,
+        magnification,
+        imageHeight
+      };
+    }
+
+    function cmToPxX(xCm) {
+      return coord.lensX + xCm * coord.scale;
+    }
+
+    function pxToCmX(xPx) {
+      return (xPx - coord.lensX) / coord.scale;
+    }
+
+    function cmToPxY(yCm) {
+      return coord.axisY - yCm * coord.scale;
+    }
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+
+      const mRect = magCanvas.parentElement.getBoundingClientRect();
+      magCanvas.width = Math.max(300, Math.floor(mRect.width * dpr));
+      magCanvas.height = Math.max(280, Math.floor(mRect.height * dpr));
+      magCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 横向覆盖 [-66 cm, +34 cm] 共 100 cm，保证 u = 12 cm 时 |v| = 60 cm 的完整虚像都在画布内
+      coord.scale = Math.min(mRect.width / 100, mRect.height / 21);
+      coord.lensX = mRect.width * (66 / 100);
+      coord.axisY = mRect.height * 0.56;
+
+      const vRect = lensViewCanvas.getBoundingClientRect();
+      const vSize = Math.max(180, Math.floor(Math.min(vRect.width || 240, vRect.height || 240)));
+      lensViewCanvas.width = vSize * dpr;
+      lensViewCanvas.height = vSize * dpr;
+      viewCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    /**
+     * 绘制光学射线与传播方向箭头
+     */
+    function drawRayWithArrow(ctx, x1, y1, x2, y2, color, arrowPos = 0.52, dashed = false) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 6) return;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = dashed ? 1.5 : 1.8;
+      if (dashed) {
+        ctx.setLineDash([5, 4]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 仅在实线（实际光线）上绘制传播方向箭头
+      if (!dashed && len >= 18) {
+        const angle = Math.atan2(dy, dx);
+        const ax = x1 + dx * arrowPos;
+        const ay = y1 + dy * arrowPos;
+        const aLen = 8.5;
+        const spread = 0.42;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax - aLen * Math.cos(angle - spread), ay - aLen * Math.sin(angle - spread));
+        ctx.lineTo(ax - aLen * 0.62 * Math.cos(angle), ay - aLen * 0.62 * Math.sin(angle));
+        ctx.lineTo(ax - aLen * Math.cos(angle + spread), ay - aLen * Math.sin(angle + spread));
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * 绘制带方向箭头的物体/虚像矢量（左侧光路图用）
+     */
+    function drawVectorArrow(ctx, xPx, axisYPx, heightPx, color, isVirtual = false) {
+      if (heightPx < 2) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = isVirtual ? 2.4 : 3.2;
+      ctx.lineCap = 'round';
+      if (isVirtual) {
+        ctx.setLineDash([5, 4]);
+      }
+
+      const topY = axisYPx - heightPx;
+      const headH = Math.min(13, heightPx * 0.36);
+      const headW = Math.min(7.5, heightPx * 0.24);
+
+      ctx.beginPath();
+      ctx.moveTo(xPx, axisYPx);
+      ctx.lineTo(xPx, topY + headH * 0.65);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.moveTo(xPx, topY);
+      ctx.lineTo(xPx - headW, topY + headH);
+      ctx.lineTo(xPx + headW, topY + headH);
+      ctx.closePath();
+      if (isVirtual) {
+        ctx.fillStyle = 'rgba(124, 58, 237, 0.22)';
+        ctx.fill();
+        ctx.stroke();
+      } else {
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * 绘制双向标尺（物距 u / 虚像距 |v|）
+     */
+    function drawDimensionArrow(ctx, x1, x2, y, labelText, color) {
+      if (Math.abs(x2 - x1) < 10) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.35;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+
+      const dir = x2 > x1 ? 1 : -1;
+      const h = 5.5;
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x1 + dir * h, y - 3.2);
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x1 + dir * h, y + 3.2);
+      ctx.moveTo(x2, y);
+      ctx.lineTo(x2 - dir * h, y - 3.2);
+      ctx.moveTo(x2, y);
+      ctx.lineTo(x2 - dir * h, y + 3.2);
+      ctx.stroke();
+
+      ctx.font = '600 12px "Noto Sans SC", "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(labelText, (x1 + x2) / 2, y + 5);
+      ctx.restore();
+    }
+
+    /**
+     * 绘制右侧人眼观测图标
+     */
+    function drawObserverEye(ctx, x, y) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.strokeStyle = '#334155';
+      ctx.fillStyle = '#ffffff';
+      ctx.lineWidth = 2;
+
+      // 眼眶轮廓
+      ctx.beginPath();
+      ctx.moveTo(-14, 0);
+      ctx.quadraticCurveTo(0, -11, 14, -7);
+      ctx.moveTo(-14, 0);
+      ctx.quadraticCurveTo(0, 11, 14, 7);
+      ctx.stroke();
+
+      // 眼球虹膜
+      ctx.fillStyle = '#0284c7';
+      ctx.beginPath();
+      ctx.arc(-4, 0, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(-5, 0, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 12px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('人眼透过透镜看', 4, 24);
+      ctx.restore();
+    }
+
+    /**
+     * 渲染左侧放大镜光路与虚像成因图
+     */
+    function renderMagBench() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = magCanvas.width / dpr;
+      const height = magCanvas.height / dpr;
+      const ctx = magCtx;
+      const optics = calculateVirtualOptics();
+
+      ctx.clearRect(0, 0, width, height);
+
+      const lensX = coord.lensX;
+      const axisY = coord.axisY;
+      const objX = cmToPxX(-state.u);
+      const objH = state.objectHeight * coord.scale;
+      const objTipY = axisY - objH;
+
+      const vImgX = cmToPxX(-optics.vAbs);
+      const vImgH = optics.imageHeight * coord.scale;
+      const vImgTipY = axisY - vImgH;
+
+      // 1. 主光轴
+      ctx.save();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(14, axisY);
+      ctx.lineTo(width - 14, axisY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. 焦点 F（左右两侧）
+      [-state.f, state.f].forEach((fCm) => {
+        const fx = cmToPxX(fCm);
+        ctx.save();
+        ctx.fillStyle = '#7c3aed';
+        ctx.beginPath();
+        ctx.arc(fx, axisY, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '700 12px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText('F', fx, axisY + 6);
+        ctx.restore();
+      });
+
+      // 3. 折射光线（实线 + 方向箭头）与反向延长线（虚线）
+      const eyeXCm = 24.0;
+      const eyePxX = cmToPxX(eyeXCm);
+
+      // 光线 1：平行主光轴入射 -> 折射后过右焦点 F -> 射向人眼
+      const ray1EndYCm = state.objectHeight * (1 - eyeXCm / state.f);
+      const ray1EndPxY = cmToPxY(ray1EndYCm);
+
+      // 光线 2：过光心 O -> 方向不变 -> 射向人眼
+      const ray2EndYCm = -(state.objectHeight / state.u) * eyeXCm;
+      const ray2EndPxY = cmToPxY(ray2EndYCm);
+
+      // 3.1 发散光束淡紫色阴影（人眼视角范围）
+      ctx.save();
+      ctx.fillStyle = 'rgba(124, 58, 237, 0.08)';
+      ctx.beginPath();
+      ctx.moveTo(lensX, objTipY);
+      ctx.lineTo(eyePxX, ray1EndPxY);
+      ctx.lineTo(eyePxX, ray2EndPxY);
+      ctx.lineTo(lensX, axisY);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // 3.2 反向延长线（从透镜处向左侧虚拟汇聚点延伸）
+      if (state.showExtensions) {
+        drawRayWithArrow(ctx, lensX, objTipY, vImgX, vImgTipY, '#d97706', 0.5, true);
+        drawRayWithArrow(ctx, objX, objTipY, vImgX, vImgTipY, '#0284c7', 0.5, true);
+      }
+
+      // 3.3 实际入射光线与发散折射光线（带传播方向箭头）
+      drawRayWithArrow(ctx, objX, objTipY, lensX, objTipY, '#d97706', 0.55, false);
+      drawRayWithArrow(ctx, lensX, objTipY, eyePxX, ray1EndPxY, '#d97706', 0.52, false);
+
+      drawRayWithArrow(ctx, objX, objTipY, lensX, axisY, '#0284c7', 0.55, false);
+      drawRayWithArrow(ctx, lensX, axisY, eyePxX, ray2EndPxY, '#0284c7', 0.52, false);
+
+      // 4. 绘制虚像（正立、放大，位于物像同侧）
+      drawVectorArrow(ctx, vImgX, axisY, vImgH, '#7c3aed', true);
+      ctx.save();
+      ctx.fillStyle = '#6d28d9';
+      ctx.font = '600 13px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('正立、放大的虚像', vImgX, Math.max(22, vImgTipY - 8));
+      ctx.restore();
+
+      // 5. 如果开启“尝试用光屏承接”，在虚像位置和右侧位置分别展示光屏无实像
+      if (state.showScreenTest) {
+        const testScrX = cmToPxX(18.0);
+        const scrHalfH = 6.2 * coord.scale;
+        ctx.save();
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(testScrX, axisY - scrHalfH);
+        ctx.lineTo(testScrX, axisY + scrHalfH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#dc2626';
+        ctx.font = '600 12px "Noto Sans SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('光屏上无像（虚像不能承接）', testScrX, axisY - scrHalfH - 8);
+        ctx.restore();
+      }
+
+      // 6. 绘制凸透镜（放大镜）
+      const lensHalfH = 7.4 * coord.scale;
+      const lensRx = Math.max(7.5, 0.9 * coord.scale);
+      ctx.save();
+      const lGrad = ctx.createLinearGradient(lensX - lensRx, axisY, lensX + lensRx, axisY);
+      lGrad.addColorStop(0, '#bae6fd');
+      lGrad.addColorStop(0.5, '#e0f2fe');
+      lGrad.addColorStop(1, '#7dd3fc');
+      ctx.fillStyle = lGrad;
+      ctx.strokeStyle = '#1e567a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(lensX, axisY, lensRx, lensHalfH, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f4c81';
+      ctx.font = '600 14px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('放大镜（凸透镜）', lensX, axisY - lensHalfH - 8);
+      ctx.restore();
+
+      // 7. 绘制被观察的实物（支持左右拖动）
+      if (state.dragging || state.hoverObject) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+        ctx.beginPath();
+        ctx.roundRect(objX - 15, objTipY - 8, 30, objH + 14, 8);
+        ctx.fill();
+        ctx.restore();
+      }
+      drawVectorArrow(ctx, objX, axisY, objH, '#0369a1', false);
+      ctx.save();
+      ctx.fillStyle = '#0369a1';
+      ctx.font = '600 13px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('物体', objX, objTipY - 8);
+      ctx.restore();
+
+      // 8. 绘制右侧人眼观测标志
+      drawObserverEye(ctx, eyePxX + 16, axisY + 2);
+
+      // 9. 绘制底部标尺：物距 u（第一行）与 虚像距 |v|（第二行，避免重叠）
+      const dimRow1Y = axisY + 24;
+      const dimRow2Y = axisY + 52;
+      drawDimensionArrow(ctx, objX, lensX, dimRow1Y, `物距 u = ${state.u.toFixed(1)} cm`, '#0369a1');
+      drawDimensionArrow(ctx, vImgX, lensX, dimRow2Y, `虚像距 |v| = ${optics.vAbs.toFixed(1)} cm`, '#6d28d9');
+    }
+
+    /**
+     * 绘制标本图形（七星瓢虫 / 小字“物理” / 箭头），用于右侧放大镜视野
+     */
+    function drawSampleSpecimen(ctx, cx, cy, scaleFactor, type) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.scale(scaleFactor, scaleFactor);
+
+      if (type === 'bug') {
+        // 精致的七星瓢虫（基半径 18px）
+        const r = 18;
+        // 触角与小足
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.6;
+        [[-14, -8, -22, -13], [14, -8, 22, -13], [-16, 2, -24, 3], [16, 2, 24, 3], [-13, 11, -20, 17], [13, 11, 20, 17]].forEach(([x1, y1, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.stroke();
+        });
+
+        // 头部
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.85, r * 0.45, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 红色鞘翅
+        ctx.fillStyle = '#ef4444';
+        ctx.strokeStyle = '#991b1b';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.arc(0, 2, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 中缝
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, 2 - r);
+        ctx.lineTo(0, 2 + r);
+        ctx.stroke();
+
+        // 黑色斑点
+        ctx.fillStyle = '#0f172a';
+        [[-7, -4, 2.6], [7, -4, 2.6], [-8, 6, 3.0], [8, 6, 3.0], [-4, 13, 2.1], [4, 13, 2.1]].forEach(([bx, by, br]) => {
+          ctx.beginPath();
+          ctx.arc(bx, by, br, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      } else if (type === 'text') {
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '700 20px "Noto Sans SC", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('物理', 0, 0);
+      } else if (type === 'arrow') {
+        ctx.strokeStyle = '#0369a1';
+        ctx.fillStyle = '#0369a1';
+        ctx.lineWidth = 3;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 16);
+        ctx.lineTo(0, -10);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, -18);
+        ctx.lineTo(-8, -7);
+        ctx.lineTo(8, -7);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 渲染右侧“透过放大镜看到的画面”
+     */
+    function renderLensView() {
+      const dpr = window.devicePixelRatio || 1;
+      const size = lensViewCanvas.width / dpr;
+      const ctx = viewCtx;
+      const optics = calculateVirtualOptics();
+
+      ctx.clearRect(0, 0, size, size);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size * 0.43;
+
+      // 1. 裁剪圆形放大镜视野
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      // 洁白实验纸背景 + 淡灰方格纹理（凸显放大效果）
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, size, size);
+
+      const gridStep = 14 * optics.magnification;
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
+      ctx.lineWidth = 1;
+      for (let gx = cx % gridStep; gx < size; gx += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 0);
+        ctx.lineTo(gx, size);
+        ctx.stroke();
+      }
+      for (let gy = cy % gridStep; gy < size; gy += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(0, gy);
+        ctx.lineTo(size, gy);
+        ctx.stroke();
+      }
+
+      // 2. 绘制放大后的标本（正立、放大）
+      drawSampleSpecimen(ctx, cx, cy, optics.magnification, state.sampleType);
+
+      // 3. 绘制肉眼直接观察原大小对比虚线框
+      if (state.showNakedRef) {
+        const refSize = 44;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.72)';
+        ctx.lineWidth = 1.5;
+        ctx.setLineDash([4, 3]);
+        ctx.strokeRect(cx - refSize / 2, cy - refSize / 2, refSize, refSize);
+        ctx.restore();
+      }
+
+      // 4. 凸透镜玻璃边缘高光与折射弧光
+      const glassGrad = ctx.createRadialGradient(cx - radius * 0.25, cy - radius * 0.25, radius * 0.1, cx, cy, radius);
+      glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.15)');
+      glassGrad.addColorStop(0.82, 'rgba(186, 230, 253, 0.08)');
+      glassGrad.addColorStop(1, 'rgba(14, 165, 233, 0.32)');
+      ctx.fillStyle = glassGrad;
+      ctx.fillRect(0, 0, size, size);
+      ctx.restore();
+
+      // 5. 放大镜金属镜框与手柄一角
+      ctx.save();
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius - 2.5, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function updateUI() {
+      const optics = calculateVirtualOptics();
+
+      document.getElementById('sliderU').value = state.u;
+      document.getElementById('labelU').textContent = state.u.toFixed(1);
+      document.getElementById('valFocal').textContent = state.f.toFixed(1);
+      document.getElementById('valU').textContent = state.u.toFixed(1);
+      document.getElementById('valV').textContent = optics.vAbs.toFixed(1);
+      document.getElementById('valNature').textContent = `正立、放大虚像 (${optics.magnification.toFixed(2)}×)`;
+
+      document.getElementById('virtualStatusBadge').textContent = `✓ 正立、放大虚像（放大 ${optics.magnification.toFixed(2)} 倍）`;
+      document.getElementById('magBadgeText').textContent = `${optics.magnification.toFixed(2)} 倍（正立）`;
+
+      // 检测学生探究任务完成情况
+      if (state.u >= 11.0) {
+        state.completedTasks.task1 = true;
+      }
+      if (state.showScreenTest) {
+        state.completedTasks.task2 = true;
+      }
+      if (state.sampleType === 'text') {
+        state.completedTasks.task3 = true;
+      }
+
+      let doneCount = 0;
+      ['task1', 'task2', 'task3'].forEach((id) => {
+        const el = document.getElementById(id);
+        const icon = el.querySelector('.task-icon');
+        if (state.completedTasks[id]) {
+          doneCount++;
+          el.className = 'p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 flex items-center gap-3 transition-colors';
+          icon.className = 'task-icon w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        }
+      });
+      document.getElementById('taskCounter').textContent = `已完成 ${doneCount} / 3`;
+    }
+
+    function renderAll() {
+      updateUI();
+      renderMagBench();
+      renderLensView();
+    }
+
+    /**
+     * 画布指针交互（左右拖动物体）
+     */
+    function hitTestObject(x, y) {
+      const objX = cmToPxX(-state.u);
+      const objH = state.objectHeight * coord.scale;
+      const axisY = coord.axisY;
+      return Math.abs(x - objX) <= 24 && y >= axisY - objH - 22 && y <= axisY + 18;
+    }
+
+    magCanvas.addEventListener('pointerdown', (evt) => {
+      const rect = magCanvas.getBoundingClientRect();
+      const x = evt.clientX - rect.left;
+      const y = evt.clientY - rect.top;
+      if (!hitTestObject(x, y)) return;
+
+      state.animatingU = false;
+      state.dragging = true;
+      magCanvas.setPointerCapture(evt.pointerId);
+      state.dragOffsetCm = pxToCmX(x) - (-state.u);
+      renderAll();
+    });
+
+    magCanvas.addEventListener('pointermove', (evt) => {
+      const rect = magCanvas.getBoundingClientRect();
+      const x = evt.clientX - rect.left;
+      const y = evt.clientY - rect.top;
+
+      if (state.dragging) {
+        const newObjX = pxToCmX(x) - state.dragOffsetCm;
+        const clampedU = Math.max(3.0, Math.min(12.0, -newObjX));
+        state.u = Math.round(clampedU * 5) / 5;
+        renderAll();
+        return;
+      }
+
+      const hover = hitTestObject(x, y);
+      if (hover !== state.hoverObject) {
+        state.hoverObject = hover;
+        magCanvas.style.cursor = hover ? 'ew-resize' : 'default';
+        renderMagBench();
+      }
+    });
+
+    function endDrag(evt) {
+      if (state.dragging) {
+        state.dragging = false;
+        if (evt && evt.pointerId !== undefined) {
+          try {
+            magCanvas.releasePointerCapture(evt.pointerId);
+          } catch (e) {}
+        }
+        renderAll();
+      }
+    }
+
+    magCanvas.addEventListener('pointerup', endDrag);
+    magCanvas.addEventListener('pointercancel', endDrag);
+
+    // 控件事件绑定
+    document.getElementById('sliderU').addEventListener('input', (evt) => {
+      state.animatingU = false;
+      state.u = parseFloat(evt.target.value);
+      renderAll();
+    });
+
+    document.getElementById('toggleExtensions').addEventListener('change', (evt) => {
+      state.showExtensions = evt.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('toggleScreenTest').addEventListener('change', (evt) => {
+      state.showScreenTest = evt.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('toggleNakedRef').addEventListener('change', (evt) => {
+      state.showNakedRef = evt.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('btnDemoMax').addEventListener('click', () => {
+      state.targetU = 11.6;
+      state.animatingU = true;
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state.animatingU = false;
+      state.u = 9.0;
+      state.sampleType = 'bug';
+      state.showExtensions = true;
+      state.showScreenTest = false;
+      state.showNakedRef = true;
+      document.getElementById('toggleExtensions').checked = true;
+      document.getElementById('toggleScreenTest').checked = false;
+      document.getElementById('toggleNakedRef').checked = true;
+      updateSampleButtons();
+      renderAll();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.animatingU = false;
+        state.u = parseFloat(btn.dataset.u);
+        state.showScreenTest = btn.dataset.screen === 'true';
+        document.getElementById('toggleScreenTest').checked = state.showScreenTest;
+        renderAll();
+      });
+    });
+
+    function updateSampleButtons() {
+      document.querySelectorAll('.sample-btn').forEach((btn) => {
+        const active = btn.dataset.sample === state.sampleType;
+        btn.className = active
+          ? 'sample-btn px-2 py-1 rounded-md bg-white text-slate-800 font-semibold shadow-sm transition'
+          : 'sample-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+    }
+
+    document.querySelectorAll('.sample-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.sampleType = btn.dataset.sample;
+        updateSampleButtons();
+        renderAll();
+      });
+    });
+
+    function animationLoop() {
+      if (state.animatingU) {
+        const diff = state.targetU - state.u;
+        if (Math.abs(diff) < 0.05) {
+          state.u = Math.round(state.targetU * 10) / 10;
+          state.animatingU = false;
+        } else {
+          state.u += diff * 0.14;
+        }
+        renderAll();
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+      renderAll();
+    });
+
+    window.onload = function () {
+      resizeCanvases();
+      renderAll();
+      animationLoop();
+    };
+  </script>
+</body>
+</html>

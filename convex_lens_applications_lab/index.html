@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>凸透镜成像应用 — 照相机 · 投影仪 · 放大镜 交互实验合集</title>
+  <style>
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+      background-color: #f4f7fa;
+      color: #1e293b;
+    }
+
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
+    }
+
+    /* 顶部切换导航栏 */
+    .top-nav {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 16px;
+      background: #ffffff;
+      border-bottom: 1px solid #e2e8f0;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      z-index: 10;
+      overflow-x: auto;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+      font-size: 15px;
+      font-weight: 700;
+      color: #0f172a;
+      letter-spacing: 0.01em;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0f4c81, #7c3aed);
+      flex-shrink: 0;
+    }
+
+    .tab-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f1f5f9;
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 16px;
+      border: none;
+      border-radius: 8px;
+      background: transparent;
+      color: #475569;
+      font-size: 14px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+
+    .tab-btn:hover {
+      color: #0f172a;
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: #0f4c81;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+    }
+
+    .tab-btn[data-tab="magnifying"].active {
+      color: #7c3aed;
+    }
+
+    .tab-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #475569;
+    }
+
+    .tab-btn.active .tab-badge {
+      background: #e0f2fe;
+      color: #0f4c81;
+    }
+
+    .tab-btn[data-tab="magnifying"].active .tab-badge {
+      background: #ede9fe;
+      color: #7c3aed;
+    }
+
+    .nav-hint {
+      font-size: 12px;
+      color: #64748b;
+      white-space: nowrap;
+    }
+
+    /* 主体视图区域 */
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      overflow: hidden;
+      background: #f4f7fa;
+    }
+
+    .lab-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: #f4f7fa;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      z-index: 1;
+      transition: opacity 0.15s ease;
+    }
+
+    .lab-frame.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    @media (max-width: 768px) {
+      .nav-hint {
+        display: none;
+      }
+      .brand-text {
+        display: none;
+      }
+      .top-nav {
+        padding: 6px 10px;
+      }
+      .tab-btn {
+        padding: 6px 10px;
+        font-size: 13px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-nav">
+      <div class="brand" title="凸透镜成像规律应用演示">
+        <span class="brand-dot"></span>
+        <span class="brand-text">凸透镜成像应用演示</span>
+      </div>
+
+      <nav class="tab-group" role="tablist" aria-label="实验切换">
+        <button
+          id="btn-camera"
+          class="tab-btn active"
+          role="tab"
+          aria-selected="true"
+          data-tab="camera"
+          onclick="switchTab('camera')"
+        >
+          <span>照相机模型</span>
+          <span class="tab-badge">u &gt; 2f</span>
+        </button>
+        <button
+          id="btn-projector"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-tab="projector"
+          onclick="switchTab('projector')"
+        >
+          <span>投影仪原理</span>
+          <span class="tab-badge">f &lt; u &lt; 2f</span>
+        </button>
+        <button
+          id="btn-magnifying"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-tab="magnifying"
+          onclick="switchTab('magnifying')"
+        >
+          <span>放大镜原理</span>
+          <span class="tab-badge">u &lt; f</span>
+        </button>
+      </nav>
+
+      <div class="nav-hint">纯离线运行 · 切换保留当前实验状态</div>
+    </header>
+
+    <main class="stage">
+      <iframe
+        id="frame-camera"
+        class="lab-frame active"
+        src="camera.html"
+        title="凸透镜成像与自制照相机模型"
+      ></iframe>
+      <iframe
+        id="frame-projector"
+        class="lab-frame"
+        src="projector.html"
+        title="投影仪原理与平面镜改向交互演示"
+      ></iframe>
+      <iframe
+        id="frame-magnifying"
+        class="lab-frame"
+        src="magnifying_glass.html"
+        title="放大镜原理与虚像成因交互演示"
+      ></iframe>
+    </main>
+  </div>
+
+  <script>
+    const tabs = ["camera", "projector", "magnifying"];
+
+    function switchTab(name) {
+      if (!tabs.includes(name)) return;
+
+      tabs.forEach((key) => {
+        const btn = document.getElementById("btn-" + key);
+        const frame = document.getElementById("frame-" + key);
+        const isActive = key === name;
+
+        btn.classList.toggle("active", isActive);
+        btn.setAttribute("aria-selected", isActive ? "true" : "false");
+        frame.classList.toggle("active", isActive);
+      });
+
+      if (window.location.hash !== "#" + name) {
+        history.replaceState(null, "", "#" + name);
+      }
+    }
+
+    // 支持 URL hash 直达指定实验
+    window.addEventListener("DOMContentLoaded", () => {
+      const hash = window.location.hash.replace("#", "");
+      if (tabs.includes(hash)) {
+        switchTab(hash);
+      }
+    });
+  </script>
+</body>
+</html>

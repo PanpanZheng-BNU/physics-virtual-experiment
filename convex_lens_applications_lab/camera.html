@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>凸透镜成像与自制照相机模型 — 交互式物理演示</title>
+  <!-- 引入 Tailwind CSS 进行响应式布局与样式设计 -->
+  <script src="js/tailwind.min.js"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans SC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7fa;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    /* 自定义滑块样式，适配触控与鼠标操作 */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0f4c81;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.35);
+      margin-top: -7px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #0369a1;
+    }
+
+    input[type="range"].inner-tube-slider::-webkit-slider-thumb {
+      background: #9a3412;
+      box-shadow: 0 2px 6px rgba(154, 52, 18, 0.35);
+    }
+
+    input[type="range"].inner-tube-slider::-webkit-slider-thumb:hover {
+      background: #c2410c;
+    }
+
+    /* 防止画布拖动时触发页面滚动 */
+    canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部导航与标题栏 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center text-sky-800 shrink-0">
+          <!-- 凸透镜图标 SVG -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2C9 6.5 9 17.5 12 22C15 17.5 15 6.5 12 2Z" fill="#bae6fd" />
+            <line x1="2" y1="12" x2="22" y2="12" stroke-dasharray="2 2" stroke="#64748b" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">
+            自制照相机模型与凸透镜成像演示
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500">
+            拖动“明亮的物体”或“内筒”，观察半透明膜上像的清晰度与大小变化
+          </p>
+        </div>
+      </div>
+
+      <!-- 快捷实验预设按钮组 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnAutoFocus" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+          </svg>
+          自动滑动内筒调焦
+        </button>
+        <button id="btnReset" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs sm:text-sm font-medium transition">
+          重置实验
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- 核心演示区：左侧光路原理示意图 + 右侧“从这一端看”目镜视角 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+      <!-- 左侧：可交互装置光路示意图 (占 8 列) -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <!-- 画布顶部工具条 -->
+        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-sky-600"></span>
+            <span>实验装置侧视光路图</span>
+            <span class="hidden sm:inline text-xs font-normal text-slate-400">（可直接左右拖拽物体或内筒）</span>
+          </div>
+
+          <!-- 显示开关 -->
+          <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+              <input type="checkbox" id="toggleRays" checked class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500" />
+              <span>显示折射光路</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+              <input type="checkbox" id="toggleFocal" checked class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500" />
+              <span>显示焦点 F / 2F</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 主画布容器 -->
+        <div class="relative flex-1 min-h-[300px] sm:min-h-[360px] bg-white" id="benchContainer">
+          <canvas id="benchCanvas" class="w-full h-full block"></canvas>
+
+          <!-- 浮动操作提示标签 -->
+          <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+            <div class="bg-slate-800/80 backdrop-blur-sm text-white text-xs px-3 py-1.5 rounded-lg shadow-sm">
+              💡 提示：左右拖动蓝色<span class="text-sky-300 font-semibold">物体</span>或白色<span class="text-amber-300 font-semibold">内筒</span>观察变化
+            </div>
+            <div id="focusStatusBadge" class="px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors duration-200 bg-amber-100 text-amber-800 border border-amber-300">
+              正在检测成像状态...
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时物理量数据条 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-slate-200 bg-slate-50/70 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-center">
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">焦距 (f)</div>
+            <div class="text-base font-bold text-slate-800"><span id="valFocal">10.0</span> cm</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">物距 (u)</div>
+            <div class="text-base font-bold text-sky-700"><span id="valObjectDist">30.0</span> cm</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">半透明膜位置 (v)</div>
+            <div class="text-base font-bold text-amber-800"><span id="valImageDist">15.0</span> cm</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">成像性质</div>
+            <div id="valImageNature" class="text-sm font-bold text-emerald-700 mt-0.5">倒立、缩小实像</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：“从这一端看”第一人称观察窗口 (占 4 列) -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+            <svg class="w-4 h-4 text-amber-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>“从这一端看”目镜画面</span>
+          </div>
+
+          <!-- 物体外观切换 -->
+          <div class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg text-xs">
+            <button data-obj="arrow" class="obj-type-btn px-2 py-1 rounded-md bg-white text-slate-800 font-semibold shadow-sm transition">箭头</button>
+            <button data-obj="candle" class="obj-type-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">蜡烛</button>
+            <button data-obj="tree" class="obj-type-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">小树</button>
+          </div>
+        </div>
+
+        <!-- 目镜画布区域 -->
+        <div class="flex-1 flex flex-col items-center justify-center p-4 bg-slate-900 relative min-h-[260px]" id="eyepieceContainer">
+          <canvas id="eyepieceCanvas" class="w-full h-full max-w-[260px] max-h-[260px] aspect-square block"></canvas>
+
+          <!-- 清晰度进度条 -->
+          <div class="w-full max-w-[260px] mt-3 space-y-1">
+            <div class="flex justify-between text-xs text-slate-300">
+              <span>半透明膜成像清晰度</span>
+              <span id="sharpnessPercent" class="font-semibold text-emerald-400">100%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div id="sharpnessBar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 目镜观察说明 -->
+        <div class="p-3.5 bg-amber-50/70 border-t border-amber-100 text-xs text-slate-700 leading-relaxed">
+          <span class="font-semibold text-amber-900">观察要点：</span>
+          光线经过凸透镜折射后在半透明膜上汇聚。只有当<span class="font-semibold text-amber-800">半透明膜位置 (v)</span> 恰好等于理论清晰像距 (<span id="idealVHint" class="font-mono font-semibold">15.0</span> cm) 时，光斑缩为一点，看到的倒立像才最清晰！
+        </div>
+      </div>
+    </div>
+
+    <!-- 精确滑块控制与预设场景栏 -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 控制 1：调节物距 u -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="sliderU" class="text-sm font-semibold text-sky-900 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-sky-700 inline-block"></span>
+              调节物距 u（移动明亮的物体）
+            </label>
+            <span class="text-sm font-bold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-lg border border-sky-200">
+              u = <span id="labelU">30.0</span> cm
+            </span>
+          </div>
+          <input type="range" id="sliderU" min="14" max="45" step="0.5" value="30" class="w-full" />
+          <div class="flex justify-between text-xs text-slate-400">
+            <span>14 cm (较近：f &lt; u &lt; 2f)</span>
+            <span>20 cm (2f处)</span>
+            <span>45 cm (较远：u &gt; 2f)</span>
+          </div>
+        </div>
+
+        <!-- 控制 2：调节像距 v（滑动内筒） -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="sliderV" class="text-sm font-semibold text-amber-900 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-amber-800 inline-block"></span>
+              滑动内筒调节像距 v（移动半透明膜）
+            </label>
+            <span class="text-sm font-bold text-amber-800 bg-amber-50 px-2.5 py-0.5 rounded-lg border border-amber-200">
+              v = <span id="labelV">15.0</span> cm
+            </span>
+          </div>
+          <input type="range" id="sliderV" min="11" max="35" step="0.2" value="15" class="w-full inner-tube-slider" />
+          <div class="flex justify-between text-xs text-slate-400">
+            <span>11 cm (内筒向里推)</span>
+            <span>23 cm</span>
+            <span>35 cm (内筒向外拉)</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 典型教学情景快捷按钮 -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500 mr-1">课堂探究情景：</span>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="36" data-v="18">
+          ① 拍摄远处景物 (u = 36 cm，待调焦)
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="24" data-v="13.8">
+          ② 物体移近一些 (u = 24 cm，待调焦)
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="20" data-v="20">
+          ③ 物距等于二倍焦距 (u = 2f = 20 cm)
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="15" data-v="30">
+          ④ 物体在 f 与 2f 之间 (u = 15 cm，放大实像)
+        </button>
+      </div>
+    </div>
+
+    <!-- 底部教学知识卡片与学生自主探究清单 -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-5 pb-4">
+      <!-- 卡片 1：核心规律总结 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+          <span class="w-6 h-6 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-sm font-bold">1</span>
+          照相机模型与凸透镜成像规律
+        </h2>
+        <ul class="space-y-2 text-sm text-slate-600 leading-relaxed">
+          <li class="flex items-start gap-2">
+            <span class="text-sky-600 font-bold mt-0.5">•</span>
+            <span><strong>结构对应：</strong><span class="text-slate-800 font-medium">凸透镜</span>相当于照相机的镜头，<span class="text-amber-800 font-medium">半透明膜</span>相当于照相机的底片（或感光元件）。</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-sky-600 font-bold mt-0.5">•</span>
+            <span><strong>成像特点：</strong>拍摄景物时（<code class="bg-slate-100 px-1.5 py-0.5 rounded text-slate-800">u &gt; 2f</code>），半透明膜上成<strong class="text-emerald-700">倒立、缩小的实像</strong>（上下颠倒、左右也相反）。</span>
+          </li>
+          <li class="flex items-start gap-2">
+            <span class="text-sky-600 font-bold mt-0.5">•</span>
+            <span><strong>动态调焦口诀：</strong><span class="bg-amber-100/80 text-amber-900 font-semibold px-2 py-0.5 rounded">物近像远像变大，物远像近像变小</span>。物体靠近镜头时，必须把内筒<strong>向外拉长</strong>（增大像距），像才会重新清晰且变大。</span>
+          </li>
+        </ul>
+      </div>
+
+      <!-- 卡片 2：动手探究任务打卡 -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">2</span>
+            动手探究小任务（实时自动检测）
+          </h2>
+          <span id="taskCounter" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">已完成 0 / 3</span>
+        </div>
+        <div class="space-y-2.5 text-sm">
+          <div id="task1" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-3 transition-colors">
+            <span class="task-icon w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs font-bold text-transparent shrink-0">✓</span>
+            <span class="text-slate-700"><strong>任务一（拍摄远景）：</strong>将物距调至 <code class="text-sky-700 font-semibold">u &gt; 32 cm</code>，并滑动内筒使半透明膜上的缩小实像完全清晰。</span>
+          </div>
+          <div id="task2" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-3 transition-colors">
+            <span class="task-icon w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs font-bold text-transparent shrink-0">✓</span>
+            <span class="text-slate-700"><strong>任务二（物近像远）：</strong>将物体移近至 <code class="text-sky-700 font-semibold">21 cm ~ 26 cm</code> 之间，拉出内筒重新合焦，观察像变大。</span>
+          </div>
+          <div id="task3" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 flex items-center gap-3 transition-colors">
+            <span class="task-icon w-5 h-5 rounded-full border-2 border-slate-300 flex items-center justify-center text-xs font-bold text-transparent shrink-0">✓</span>
+            <span class="text-slate-700"><strong>任务三（观察实物）：</strong>在右侧目镜窗口切换为“蜡烛”或“小树”，体验真实物体的倒立成像。</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * 凸透镜成像与自制照相机模型交互演示 — 核心物理引擎与渲染逻辑
+     * ============================================================================
+     */
+
+    // 物理实验参数状态（单位：cm）
+    // 严格设计筒径与物高比例，确保在所有 u ∈ [14, 45]、v ∈ [11, 35] 范围内，
+    // 折射光路最大高度 (5.5 cm) 始终小于内筒半高 (5.9 cm) 与外筒半高 (6.8 cm)，绝不越出筒外
+    const state = {
+      f: 10.0,                 // 凸透镜焦距 (cm)
+      u: 30.0,                 // 物距 (cm)，物体位于凸透镜左侧 -u 处
+      v: 15.0,                 // 半透明膜距凸透镜的距离 (cm)，即当前像距
+      objectHeight: 2.2,       // 物体高度 (cm)
+      outerTubeLength: 37.0,   // 外筒固定长度 (cm)，包覆所有合法像距位置
+      innerTubeLength: 24.0,   // 内筒固定长度 (cm)
+      tubeRadius: 6.8,         // 外筒半高 (cm)
+      innerTubeRadius: 5.9,    // 内筒半高 (cm)
+      objectType: 'arrow',     // 物体样式: 'arrow' | 'candle' | 'tree'
+      showRays: true,          // 是否显示折射光线
+      showFocal: true,         // 是否显示焦点 F / 2F
+      dragging: null,          // 当前拖拽目标: null | 'object' | 'innerTube'
+      dragOffsetCm: 0,         // 拖拽起始偏移量
+      hoverTarget: null,       // 鼠标悬停目标
+      animatingFocus: false,   // 是否正在执行自动调焦动画
+      targetV: 15.0,           // 自动调焦目标像距
+      completedTasks: {
+        task1: false,
+        task2: false,
+        task3: false
+      }
+    };
+
+    // 获取画布与上下文
+    const benchCanvas = document.getElementById('benchCanvas');
+    const benchCtx = benchCanvas.getContext('2d');
+    const eyepieceCanvas = document.getElementById('eyepieceCanvas');
+    const eyepieceCtx = eyepieceCanvas.getContext('2d');
+
+    // 坐标系映射参数（每次 resize 动态更新）
+    const coordSystem = {
+      scale: 10,    // 1 cm 对应的 CSS 像素数
+      lensX: 300,   // 凸透镜光心 X 坐标 (px)
+      axisY: 160    // 主光轴 Y 坐标 (px)
+    };
+
+    /**
+     * 物理光学公式计算
+     * 薄透镜成像公式：1/u + 1/v = 1/f
+     */
+    function calculateOptics() {
+      const { u, v, f, objectHeight } = state;
+      const vIdeal = (u * f) / (u - f);
+      const magnification = vIdeal / u;
+      const hIdeal = -objectHeight * magnification; // 负号表示倒立
+
+      // 两条特征光线在当前半透明膜平面 (x = v) 处的高度 (cm)
+      // 光线 1：平行于主光轴入射 -> 过右焦点 (f, 0)
+      const yRay1AtScreen = objectHeight * (1 - v / f);
+      // 光线 2：过光心 (0, 0) -> 方向不变
+      const yRay2AtScreen = -objectHeight * (v / u);
+
+      // 弥散斑半径 (cm) 与像的中心高度 (cm)
+      const blurRadiusCm = Math.abs(yRay1AtScreen - yRay2AtScreen) / 2;
+      const hCurrentOnScreen = (yRay1AtScreen + yRay2AtScreen) / 2;
+
+      const deltaV = Math.abs(v - vIdeal);
+      const isFocused = deltaV <= 0.25;
+      const sharpness = Math.max(
+        0,
+        Math.min(100, Math.round(100 * Math.exp(-Math.pow(deltaV / 3.0, 2))))
+      );
+
+      let natureText = '倒立、缩小实像';
+      if (Math.abs(u - 2 * f) < 0.25) {
+        natureText = '倒立、等大实像';
+      } else if (u > 2 * f) {
+        natureText = '倒立、缩小实像';
+      } else {
+        natureText = '倒立、放大实像';
+      }
+
+      return {
+        vIdeal,
+        magnification,
+        hIdeal,
+        yRay1AtScreen,
+        yRay2AtScreen,
+        blurRadiusCm,
+        hCurrentOnScreen,
+        deltaV,
+        isFocused,
+        sharpness,
+        natureText
+      };
+    }
+
+    /**
+     * 物理坐标 (cm) 与画布像素 (px) 转换辅助函数
+     */
+    function cmToPxX(xCm) {
+      return coordSystem.lensX + xCm * coordSystem.scale;
+    }
+
+    function pxToCmX(xPx) {
+      return (xPx - coordSystem.lensX) / coordSystem.scale;
+    }
+
+    function cmToPxY(yCm) {
+      // Canvas Y 轴向下为正，物理 Y 轴向上为正
+      return coordSystem.axisY - yCm * coordSystem.scale;
+    }
+
+    /**
+     * 响应式调整画布分辨率（支持高清 Retina 屏）
+     */
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+
+      // 1. 左侧光路主画布
+      const benchRect = benchCanvas.parentElement.getBoundingClientRect();
+      benchCanvas.width = Math.max(300, Math.floor(benchRect.width * dpr));
+      benchCanvas.height = Math.max(260, Math.floor(benchRect.height * dpr));
+      benchCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 横向总范围覆盖 [-49cm, +68cm] 共 117cm，保证所有拖动极限及右侧“从这一端看”均完整显示
+      const totalSpanCm = 117;
+      coordSystem.scale = Math.min(benchRect.width / totalSpanCm, benchRect.height / 23);
+      coordSystem.lensX = benchRect.width * (49 / totalSpanCm);
+      coordSystem.axisY = benchRect.height * 0.44;
+
+      // 2. 右侧目镜画布
+      const eyeRect = eyepieceCanvas.getBoundingClientRect();
+      const eyeSize = Math.max(180, Math.floor(Math.min(eyeRect.width || 240, eyeRect.height || 240)));
+      eyepieceCanvas.width = eyeSize * dpr;
+      eyepieceCanvas.height = eyeSize * dpr;
+      eyepieceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    /**
+     * 绘制实物图标（箭头 / 燃烧的蜡烛 / 小树），支持正立与倒立渲染
+     */
+    function drawSubjectGraphic(ctx, xPx, axisYPx, heightPx, type, isInverted) {
+      if (heightPx < 1) return;
+      ctx.save();
+      ctx.translate(xPx, axisYPx);
+      if (isInverted) {
+        ctx.scale(-1, -1); // 凸透镜所成实像上下颠倒且左右相反
+      }
+
+      const topY = -heightPx;
+
+      if (type === 'arrow') {
+        // 参考示意图中的深蓝色/棕红色粗箭头
+        const strokeColor = isInverted ? '#9a3412' : '#1e567a';
+        ctx.strokeStyle = strokeColor;
+        ctx.fillStyle = strokeColor;
+        ctx.lineWidth = Math.max(2.4, Math.min(3.8, heightPx * 0.12));
+        ctx.lineCap = 'round';
+
+        const headH = Math.min(11, heightPx * 0.44);
+        const headW = Math.min(6.5, heightPx * 0.30);
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(0, topY + headH * 0.65);
+        ctx.stroke();
+
+        // 箭头三角形头部
+        ctx.beginPath();
+        ctx.moveTo(0, topY);
+        ctx.lineTo(-headW, topY + headH);
+        ctx.lineTo(headW, topY + headH);
+        ctx.closePath();
+        ctx.fill();
+      } else if (type === 'candle') {
+        const bodyH = heightPx * 0.68;
+        const flameH = heightPx * 0.32;
+        const bodyW = Math.max(4, heightPx * 0.22);
+
+        // 烛台底座
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(-bodyW * 0.9, -2, bodyW * 1.8, 2);
+
+        // 蜡烛主体
+        ctx.fillStyle = '#fef3c7';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(-bodyW / 2, -bodyH, bodyW, bodyH, 2);
+        ctx.fill();
+        ctx.stroke();
+
+        // 烛芯
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, -bodyH);
+        ctx.lineTo(0, -bodyH - flameH * 0.22);
+        ctx.stroke();
+
+        // 外焰
+        ctx.fillStyle = '#f97316';
+        ctx.beginPath();
+        ctx.moveTo(0, topY);
+        ctx.quadraticCurveTo(bodyW * 0.65, -bodyH - flameH * 0.45, 0, -bodyH - flameH * 0.18);
+        ctx.quadraticCurveTo(-bodyW * 0.65, -bodyH - flameH * 0.45, 0, topY);
+        ctx.fill();
+
+        // 内焰
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.moveTo(0, topY + flameH * 0.28);
+        ctx.quadraticCurveTo(bodyW * 0.32, -bodyH - flameH * 0.42, 0, -bodyH - flameH * 0.2);
+        ctx.quadraticCurveTo(-bodyW * 0.32, -bodyH - flameH * 0.42, 0, topY + flameH * 0.28);
+        ctx.fill();
+      } else if (type === 'tree') {
+        const trunkH = heightPx * 0.32;
+        const trunkW = Math.max(3, heightPx * 0.14);
+        const crownR = heightPx * 0.36;
+
+        // 树干
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-trunkW / 2, -trunkH, trunkW, trunkH);
+
+        // 树冠（三层绿叶）
+        ctx.fillStyle = '#15803d';
+        ctx.beginPath();
+        ctx.arc(0, -trunkH - crownR * 0.65, crownR * 0.85, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#16a34a';
+        ctx.beginPath();
+        ctx.arc(-crownR * 0.42, -trunkH - crownR * 0.35, crownR * 0.65, 0, Math.PI * 2);
+        ctx.arc(crownR * 0.42, -trunkH - crownR * 0.35, crownR * 0.65, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#22c55e';
+        ctx.beginPath();
+        ctx.arc(0, -trunkH - crownR * 1.05, crownR * 0.62, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 绘制双箭头标尺（物距 u / 像距 v）
+     */
+    function drawDimensionArrow(ctx, x1, x2, y, labelText, color) {
+      if (Math.abs(x2 - x1) < 8) return;
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = 1.4;
+
+      // 主横线
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x2, y);
+      ctx.stroke();
+
+      // 左箭头
+      const dir = x2 > x1 ? 1 : -1;
+      const head = 6;
+      ctx.beginPath();
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x1 + dir * head, y - 3.5);
+      ctx.moveTo(x1, y);
+      ctx.lineTo(x1 + dir * head, y + 3.5);
+      ctx.stroke();
+
+      // 右箭头
+      ctx.beginPath();
+      ctx.moveTo(x2, y);
+      ctx.lineTo(x2 - dir * head, y - 3.5);
+      ctx.moveTo(x2, y);
+      ctx.lineTo(x2 - dir * head, y + 3.5);
+      ctx.stroke();
+
+      // 标注文字
+      ctx.font = '600 13px "Noto Sans SC", "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(labelText, (x1 + x2) / 2, y + 6);
+      ctx.restore();
+    }
+
+    /**
+     * 在光线线段 (x1, y1) -> (x2, y2) 的指定比例处绘制传播方向箭头
+     */
+    function drawRayArrow(ctx, x1, y1, x2, y2, color, t = 0.52) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 16) return;
+
+      const angle = Math.atan2(dy, dx);
+      const ax = x1 + dx * t;
+      const ay = y1 + dy * t;
+      const arrowLen = 8.5;
+      const arrowSpread = 0.42;
+
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(
+        ax - arrowLen * Math.cos(angle - arrowSpread),
+        ay - arrowLen * Math.sin(angle - arrowSpread)
+      );
+      ctx.lineTo(
+        ax - arrowLen * 0.65 * Math.cos(angle),
+        ay - arrowLen * 0.65 * Math.sin(angle)
+      );
+      ctx.lineTo(
+        ax - arrowLen * Math.cos(angle + arrowSpread),
+        ay - arrowLen * Math.sin(angle + arrowSpread)
+      );
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    /**
+     * 渲染左侧实验装置光路示意图
+     */
+    function renderBench() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = benchCanvas.width / dpr;
+      const height = benchCanvas.height / dpr;
+      const ctx = benchCtx;
+      const optics = calculateOptics();
+
+      ctx.clearRect(0, 0, width, height);
+
+      const lensX = coordSystem.lensX;
+      const axisY = coordSystem.axisY;
+      const objX = cmToPxX(-state.u);
+      const objH = state.objectHeight * coordSystem.scale;
+      const objTipY = axisY - objH;
+
+      const outerEndX = cmToPxX(state.outerTubeLength);
+      const outerHalfH = state.tubeRadius * coordSystem.scale;
+      const membraneX = cmToPxX(state.v);
+      const innerEndX = cmToPxX(state.v + state.innerTubeLength);
+      const innerHalfH = state.innerTubeRadius * coordSystem.scale;
+
+      // 1. 绘制主光轴（水平虚线）
+      ctx.save();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([6, 5]);
+      ctx.beginPath();
+      ctx.moveTo(14, axisY);
+      ctx.lineTo(width - 14, axisY);
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. 绘制焦点 F 与二倍焦距点 2F
+      if (state.showFocal) {
+        const focalMarks = [
+          { xCm: -2 * state.f, label: '2F' },
+          { xCm: -state.f, label: 'F' },
+          { xCm: state.f, label: 'F' },
+          { xCm: 2 * state.f, label: '2F' }
+        ];
+
+        ctx.save();
+        ctx.font = '600 11px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        focalMarks.forEach((mark) => {
+          const px = cmToPxX(mark.xCm);
+          ctx.fillStyle = '#0284c7';
+          ctx.beginPath();
+          ctx.arc(px, axisY, 3.2, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0369a1';
+          ctx.fillText(mark.label, px, axisY + 6);
+        });
+        ctx.restore();
+      }
+
+      // 3. 绘制外筒（固定在凸透镜右侧）
+      ctx.save();
+      ctx.fillStyle = 'rgba(226, 238, 248, 0.48)';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.rect(lensX, axisY - outerHalfH, outerEndX - lensX, outerHalfH * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 4. 绘制内筒（可左右滑动，左端贴有半透明膜）
+      const isInnerActive = state.dragging === 'innerTube' || state.hoverTarget === 'innerTube';
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+      ctx.strokeStyle = isInnerActive ? '#0369a1' : '#1e567a';
+      ctx.lineWidth = isInnerActive ? 2.4 : 1.8;
+      ctx.beginPath();
+      ctx.rect(membraneX, axisY - innerHalfH, innerEndX - membraneX, innerHalfH * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 内筒右侧区域绘制抓握纹理提示（方便学生识别可滑动）
+      const gripCenterX = Math.max(membraneX + 26, (outerEndX + innerEndX) / 2);
+      if (gripCenterX < innerEndX - 14) {
+        ctx.strokeStyle = isInnerActive ? '#0284c7' : '#cbd5e1';
+        ctx.lineWidth = 1.6;
+        for (let offset = -6; offset <= 6; offset += 6) {
+          ctx.beginPath();
+          ctx.moveTo(gripCenterX + offset, axisY - 12);
+          ctx.lineTo(gripCenterX + offset, axisY + 12);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+
+      // 5. 绘制光线（严格限制在半透明膜左侧与筒壁内部）
+      if (state.showRays) {
+        const rayStopX = membraneX - 1.5;
+        const y1AtMembrane = cmToPxY(optics.yRay1AtScreen);
+        const y2AtMembrane = cmToPxY(optics.yRay2AtScreen);
+
+        // 5.1 凸透镜左侧（入射光线，带方向箭头）
+        ctx.save();
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(objX, objTipY);
+        ctx.lineTo(lensX, objTipY);
+        ctx.stroke();
+        drawRayArrow(ctx, objX, objTipY, lensX, objTipY, '#d97706', 0.52);
+
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(objX, objTipY);
+        ctx.lineTo(lensX, axisY);
+        ctx.stroke();
+        drawRayArrow(ctx, objX, objTipY, lensX, axisY, '#0284c7', 0.52);
+        ctx.restore();
+
+        // 5.2 凸透镜右侧（筒内折射光路，严格裁剪在筒壁与半透明膜内部）
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(
+          lensX,
+          axisY - innerHalfH,
+          Math.max(0, rayStopX - lensX),
+          innerHalfH * 2
+        );
+        ctx.clip();
+
+        // 光束淡黄色阴影填充
+        ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
+        ctx.beginPath();
+        ctx.moveTo(lensX, objTipY);
+        ctx.lineTo(rayStopX, y1AtMembrane);
+        ctx.lineTo(rayStopX, y2AtMembrane);
+        ctx.lineTo(lensX, axisY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 光线 1：平行主光轴 -> 过焦点 F -> 到达半透明膜
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(lensX, objTipY);
+        ctx.lineTo(rayStopX, y1AtMembrane);
+        ctx.stroke();
+        drawRayArrow(ctx, lensX, objTipY, rayStopX, y1AtMembrane, '#d97706', 0.48);
+        if (state.v >= 22) {
+          drawRayArrow(ctx, lensX, objTipY, rayStopX, y1AtMembrane, '#d97706', 0.80);
+        }
+
+        // 光线 2：过光心 O -> 直线传播 -> 到达半透明膜
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(lensX, axisY);
+        ctx.lineTo(rayStopX, y2AtMembrane);
+        ctx.stroke();
+        drawRayArrow(ctx, lensX, axisY, rayStopX, y2AtMembrane, '#0284c7', 0.48);
+        if (state.v >= 22) {
+          drawRayArrow(ctx, lensX, axisY, rayStopX, y2AtMembrane, '#0284c7', 0.80);
+        }
+
+        // 若理论汇聚点位于当前半透明膜左侧（v >= vIdeal），标出筒内的光线汇聚点
+        if (optics.vIdeal <= state.v) {
+          const focusPxX = cmToPxX(optics.vIdeal);
+          const focusPxY = cmToPxY(optics.hIdeal);
+          ctx.fillStyle = '#059669';
+          ctx.beginPath();
+          ctx.arc(focusPxX, focusPxY, 3.6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // 6. 绘制半透明膜及膜上形成的像
+      ctx.save();
+      ctx.strokeStyle = '#9a3412';
+      ctx.lineWidth = 3.6;
+      ctx.beginPath();
+      ctx.moveTo(membraneX, axisY - innerHalfH);
+      ctx.lineTo(membraneX, axisY + innerHalfH);
+      ctx.stroke();
+
+      // 半透明膜上的倒立像（或弥散光斑）
+      const imageX = membraneX - 3.5;
+      const imageHeightPx = Math.abs(optics.hCurrentOnScreen) * coordSystem.scale;
+      if (optics.isFocused) {
+        drawSubjectGraphic(ctx, imageX, axisY, imageHeightPx, state.objectType, true);
+      } else {
+        // 失焦时显示模糊的弥散光带与半透明虚像
+        const y1Px = cmToPxY(optics.yRay1AtScreen);
+        const y2Px = cmToPxY(optics.yRay2AtScreen);
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(imageX, y1Px);
+        ctx.lineTo(imageX, y2Px);
+        ctx.stroke();
+
+        ctx.globalAlpha = Math.max(0.28, optics.sharpness / 100);
+        drawSubjectGraphic(ctx, imageX, axisY, imageHeightPx, state.objectType, true);
+      }
+      ctx.restore();
+
+      // 7. 绘制凸透镜（双凸透镜剖面）
+      const lensHalfH = (state.tubeRadius + 0.45) * coordSystem.scale;
+      const lensRx = Math.max(7, 0.85 * coordSystem.scale);
+      ctx.save();
+      const lensGrad = ctx.createLinearGradient(lensX - lensRx, axisY, lensX + lensRx, axisY);
+      lensGrad.addColorStop(0, '#bae6fd');
+      lensGrad.addColorStop(0.5, '#e0f2fe');
+      lensGrad.addColorStop(1, '#7dd3fc');
+      ctx.fillStyle = lensGrad;
+      ctx.strokeStyle = '#1e567a';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.ellipse(lensX, axisY, lensRx, lensHalfH, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 8. 绘制明亮的物体
+      const isObjActive = state.dragging === 'object' || state.hoverTarget === 'object';
+      if (isObjActive) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+        ctx.beginPath();
+        ctx.roundRect(objX - 16, objTipY - 8, 32, objH + 14, 8);
+        ctx.fill();
+        ctx.restore();
+      }
+      drawSubjectGraphic(ctx, objX, axisY, objH, state.objectType, false);
+
+      // 9. 绘制各部件中文标注文字（与示意图保持一致）
+      ctx.save();
+      ctx.fillStyle = '#1e293b';
+      ctx.font = '600 14px "Noto Sans SC", "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+
+      const topLabelY = axisY - outerHalfH - 16;
+      ctx.fillText('明亮的物体', objX, Math.min(objTipY - 12, topLabelY));
+      ctx.fillText('凸透镜', lensX, topLabelY);
+
+      // 动态避让，防止半透明膜标签与凸透镜或内筒标签重叠
+      const membraneLabelX = Math.max(lensX + 54, membraneX);
+      ctx.fillText('半透明膜', membraneLabelX, topLabelY);
+
+      const innerLabelX = Math.max(membraneLabelX + 82, (outerEndX + innerEndX) / 2);
+      ctx.fillText('内筒可滑动', innerLabelX, topLabelY);
+
+      // 右侧“从这一端看”箭头与文字
+      const eyeArrowStartX = innerEndX + 68;
+      const eyeArrowEndX = innerEndX + 12;
+      if (eyeArrowStartX < width - 8) {
+        ctx.strokeStyle = '#475569';
+        ctx.fillStyle = '#475569';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(eyeArrowStartX, axisY);
+        ctx.lineTo(eyeArrowEndX, axisY);
+        ctx.stroke();
+
+        // 向左指向的箭头
+        ctx.beginPath();
+        ctx.moveTo(eyeArrowEndX, axisY);
+        ctx.lineTo(eyeArrowEndX + 7, axisY - 4);
+        ctx.moveTo(eyeArrowEndX, axisY);
+        ctx.lineTo(eyeArrowEndX + 7, axisY + 4);
+        ctx.stroke();
+
+        ctx.font = '600 13px "Noto Sans SC", "Inter", sans-serif';
+        ctx.fillText('从这一端看', (eyeArrowStartX + eyeArrowEndX) / 2, axisY - 8);
+      }
+      ctx.restore();
+
+      // 10. 绘制底部“物距”与“像距”双箭头标尺
+      const dimY = axisY + outerHalfH + 18;
+      drawDimensionArrow(ctx, objX, lensX, dimY, `物距 (${state.u.toFixed(1)} cm)`, '#475569');
+      drawDimensionArrow(ctx, lensX, membraneX, dimY, `像距 (${state.v.toFixed(1)} cm)`, '#475569');
+    }
+
+    /**
+     * 渲染右侧“从这一端看”目镜观察视角
+     */
+    function renderEyepiece() {
+      const dpr = window.devicePixelRatio || 1;
+      const size = eyepieceCanvas.width / dpr;
+      const ctx = eyepieceCtx;
+      const optics = calculateOptics();
+
+      ctx.clearRect(0, 0, size, size);
+
+      const cx = size / 2;
+      const cy = size / 2;
+      const radius = size * 0.44;
+
+      // 1. 目镜外圈暗色镜筒壁
+      ctx.save();
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius + 10, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. 裁剪到半透明膜圆形视野内部
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.clip();
+
+      // 半透明膜背光底色（温暖的毛玻璃质感）
+      const screenGrad = ctx.createRadialGradient(cx, cy, radius * 0.1, cx, cy, radius);
+      screenGrad.addColorStop(0, '#fefce8');
+      screenGrad.addColorStop(0.75, '#fef3c7');
+      screenGrad.addColorStop(1, '#d97706');
+      ctx.fillStyle = screenGrad;
+      ctx.fillRect(0, 0, size, size);
+
+      // 微弱的十字参考线（便于学生对比像的倒立与大小变化）
+      ctx.strokeStyle = 'rgba(146, 64, 14, 0.14)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(cx - radius, cy);
+      ctx.lineTo(cx + radius, cy);
+      ctx.moveTo(cx, cy - radius);
+      ctx.lineTo(cx, cy + radius);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // 3. 在半透明膜上绘制倒立实像（根据失焦程度动态添加光学模糊）
+      const eyeScale = radius / state.innerTubeRadius;
+      const imgHeightPx = Math.abs(optics.hCurrentOnScreen) * eyeScale * 1.15;
+      const blurPx = Math.min(18, optics.blurRadiusCm * eyeScale * 0.75);
+
+      ctx.save();
+      if (blurPx > 0.35 && 'filter' in ctx) {
+        ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+      }
+      ctx.globalAlpha = Math.max(0.45, 0.45 + 0.55 * (optics.sharpness / 100));
+      drawSubjectGraphic(ctx, cx, cy, imgHeightPx, state.objectType, true);
+      ctx.restore();
+
+      // 4. 圆形镜筒内壁暗角遮罩
+      const vignette = ctx.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius);
+      vignette.addColorStop(0, 'rgba(15, 23, 42, 0)');
+      vignette.addColorStop(1, 'rgba(15, 23, 42, 0.45)');
+      ctx.fillStyle = vignette;
+      ctx.fillRect(0, 0, size, size);
+      ctx.restore();
+
+      // 5. 镜筒金属外边框
+      ctx.save();
+      ctx.strokeStyle = optics.isFocused ? '#10b981' : '#475569';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /**
+     * 同步更新界面数字显示、清晰度状态与探究任务打卡
+     */
+    function updateUI() {
+      const optics = calculateOptics();
+
+      // 滑块与数值同步
+      document.getElementById('sliderU').value = state.u;
+      document.getElementById('sliderV').value = state.v;
+      document.getElementById('labelU').textContent = state.u.toFixed(1);
+      document.getElementById('labelV').textContent = state.v.toFixed(1);
+
+      document.getElementById('valFocal').textContent = state.f.toFixed(1);
+      document.getElementById('valObjectDist').textContent = state.u.toFixed(1);
+      document.getElementById('valImageDist').textContent = state.v.toFixed(1);
+      document.getElementById('valImageNature').textContent = optics.natureText;
+      document.getElementById('idealVHint').textContent = optics.vIdeal.toFixed(1);
+
+      // 清晰度进度条
+      const sharpnessEl = document.getElementById('sharpnessPercent');
+      const sharpnessBar = document.getElementById('sharpnessBar');
+      sharpnessEl.textContent = `${optics.sharpness}%`;
+      sharpnessBar.style.width = `${optics.sharpness}%`;
+
+      const statusBadge = document.getElementById('focusStatusBadge');
+      if (optics.isFocused) {
+        sharpnessEl.className = 'font-semibold text-emerald-400';
+        sharpnessBar.className = 'h-full bg-emerald-500 transition-all duration-150';
+        statusBadge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors duration-200 bg-emerald-100 text-emerald-800 border border-emerald-300';
+        statusBadge.textContent = `✓ 已合焦：${optics.natureText}（清晰）`;
+      } else {
+        sharpnessEl.className = 'font-semibold text-amber-400';
+        sharpnessBar.className = 'h-full bg-amber-500 transition-all duration-150';
+        statusBadge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors duration-200 bg-amber-100 text-amber-800 border border-amber-300';
+        const hintDir = state.v < optics.vIdeal ? '请向外拉出内筒' : '请向里推入内筒';
+        statusBadge.textContent = `⚠ 图像模糊（${hintDir}）`;
+      }
+
+      // 检测并更新学生探究任务完成状态
+      if (state.u > 32 && optics.isFocused) {
+        state.completedTasks.task1 = true;
+      }
+      if (state.u >= 21 && state.u <= 26 && optics.isFocused) {
+        state.completedTasks.task2 = true;
+      }
+      if (state.objectType === 'candle' || state.objectType === 'tree') {
+        state.completedTasks.task3 = true;
+      }
+
+      let doneCount = 0;
+      ['task1', 'task2', 'task3'].forEach((taskId) => {
+        const el = document.getElementById(taskId);
+        const icon = el.querySelector('.task-icon');
+        if (state.completedTasks[taskId]) {
+          doneCount++;
+          el.className = 'p-2.5 rounded-xl border border-emerald-200 bg-emerald-50/80 flex items-center gap-3 transition-colors';
+          icon.className = 'task-icon w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs font-bold shrink-0';
+        }
+      });
+      document.getElementById('taskCounter').textContent = `已完成 ${doneCount} / 3`;
+    }
+
+    /**
+     * 综合重绘入口
+     */
+    function renderAll() {
+      updateUI();
+      renderBench();
+      renderEyepiece();
+    }
+
+    /**
+     * 画布指针交互（支持鼠标与触控拖拽“明亮的物体”与“可滑动内筒”）
+     */
+    function getPointerPos(evt) {
+      const rect = benchCanvas.getBoundingClientRect();
+      return {
+        x: evt.clientX - rect.left,
+        y: evt.clientY - rect.top
+      };
+    }
+
+    function hitTest(x, y) {
+      const objX = cmToPxX(-state.u);
+      const objH = state.objectHeight * coordSystem.scale;
+      const axisY = coordSystem.axisY;
+
+      // 1. 命中“明亮的物体”
+      if (
+        Math.abs(x - objX) <= 24 &&
+        y >= axisY - objH - 18 &&
+        y <= axisY + 18
+      ) {
+        return 'object';
+      }
+
+      // 2. 命中“可滑动内筒”或“半透明膜”
+      const membraneX = cmToPxX(state.v);
+      const innerEndX = cmToPxX(state.v + state.innerTubeLength);
+      const outerHalfH = state.tubeRadius * coordSystem.scale;
+      if (
+        x >= membraneX - 12 &&
+        x <= innerEndX + 12 &&
+        Math.abs(y - axisY) <= outerHalfH + 8
+      ) {
+        return 'innerTube';
+      }
+
+      return null;
+    }
+
+    benchCanvas.addEventListener('pointerdown', (evt) => {
+      const pos = getPointerPos(evt);
+      const target = hitTest(pos.x, pos.y);
+      if (!target) return;
+
+      state.animatingFocus = false;
+      state.dragging = target;
+      benchCanvas.setPointerCapture(evt.pointerId);
+
+      const pointerCmX = pxToCmX(pos.x);
+      if (target === 'object') {
+        state.dragOffsetCm = pointerCmX - (-state.u);
+      } else if (target === 'innerTube') {
+        state.dragOffsetCm = pointerCmX - state.v;
+      }
+      renderAll();
+    });
+
+    benchCanvas.addEventListener('pointermove', (evt) => {
+      const pos = getPointerPos(evt);
+
+      if (state.dragging === 'object') {
+        const pointerCmX = pxToCmX(pos.x);
+        const newObjCmX = pointerCmX - state.dragOffsetCm;
+        const clampedU = Math.max(14, Math.min(45, -newObjCmX));
+        state.u = Math.round(clampedU * 2) / 2;
+        renderAll();
+        return;
+      }
+
+      if (state.dragging === 'innerTube') {
+        const pointerCmX = pxToCmX(pos.x);
+        const newV = pointerCmX - state.dragOffsetCm;
+        const clampedV = Math.max(11, Math.min(35, newV));
+        state.v = Math.round(clampedV * 5) / 5;
+        renderAll();
+        return;
+      }
+
+      // 悬停光标提示
+      const hover = hitTest(pos.x, pos.y);
+      if (hover !== state.hoverTarget) {
+        state.hoverTarget = hover;
+        benchCanvas.style.cursor = hover ? 'ew-resize' : 'default';
+        renderBench();
+      }
+    });
+
+    function stopDragging(evt) {
+      if (state.dragging) {
+        state.dragging = null;
+        if (evt && evt.pointerId !== undefined) {
+          try {
+            benchCanvas.releasePointerCapture(evt.pointerId);
+          } catch (e) {
+            // 忽略已释放的指针异常
+          }
+        }
+        renderAll();
+      }
+    }
+
+    benchCanvas.addEventListener('pointerup', stopDragging);
+    benchCanvas.addEventListener('pointercancel', stopDragging);
+
+    /**
+     * 滑块与按钮控件事件绑定
+     */
+    document.getElementById('sliderU').addEventListener('input', (evt) => {
+      state.animatingFocus = false;
+      state.u = parseFloat(evt.target.value);
+      renderAll();
+    });
+
+    document.getElementById('sliderV').addEventListener('input', (evt) => {
+      state.animatingFocus = false;
+      state.v = parseFloat(evt.target.value);
+      renderAll();
+    });
+
+    document.getElementById('toggleRays').addEventListener('change', (evt) => {
+      state.showRays = evt.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('toggleFocal').addEventListener('change', (evt) => {
+      state.showFocal = evt.target.checked;
+      renderAll();
+    });
+
+    // 自动滑动内筒调焦动画
+    document.getElementById('btnAutoFocus').addEventListener('click', () => {
+      const optics = calculateOptics();
+      state.targetV = Math.max(11, Math.min(35, optics.vIdeal));
+      state.animatingFocus = true;
+    });
+
+    // 重置实验参数
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state.animatingFocus = false;
+      state.u = 30.0;
+      state.v = 15.0;
+      state.objectType = 'arrow';
+      state.showRays = true;
+      state.showFocal = true;
+      document.getElementById('toggleRays').checked = true;
+      document.getElementById('toggleFocal').checked = true;
+      updateObjTypeButtons();
+      renderAll();
+    });
+
+    // 课堂探究预设情景
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.animatingFocus = false;
+        state.u = parseFloat(btn.dataset.u);
+        state.v = parseFloat(btn.dataset.v);
+        renderAll();
+      });
+    });
+
+    // 切换物体形状（箭头 / 蜡烛 / 小树）
+    function updateObjTypeButtons() {
+      document.querySelectorAll('.obj-type-btn').forEach((btn) => {
+        const isActive = btn.dataset.obj === state.objectType;
+        btn.className = isActive
+          ? 'obj-type-btn px-2 py-1 rounded-md bg-white text-slate-800 font-semibold shadow-sm transition'
+          : 'obj-type-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+    }
+
+    document.querySelectorAll('.obj-type-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.objectType = btn.dataset.obj;
+        updateObjTypeButtons();
+        renderAll();
+      });
+    });
+
+    /**
+     * 主动画循环（处理平滑自动调焦动画）
+     */
+    function animationLoop() {
+      if (state.animatingFocus) {
+        const diff = state.targetV - state.v;
+        if (Math.abs(diff) < 0.05) {
+          state.v = Math.round(state.targetV * 10) / 10;
+          state.animatingFocus = false;
+        } else {
+          state.v += diff * 0.14;
+        }
+        renderAll();
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    // 窗口尺寸改变时自适应重绘
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+      renderAll();
+    });
+
+    // 页面加载完成后初始化画布并启动渲染循环
+    window.onload = function () {
+      resizeCanvases();
+      renderAll();
+      animationLoop();
+    };
+  </script>
+</body>
+</html>

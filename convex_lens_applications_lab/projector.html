@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>投影仪原理与平面镜改向交互演示 — 凸透镜成像应用</title>
+  <!-- 引入 Tailwind CSS 构建响应式界面 -->
+  <script src="js/tailwind.min.js"></script>
+  <style>
+    body {
+      font-family: 'Noto Sans SC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f7fa;
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 8px;
+      border-radius: 999px;
+      background: #cbd5e1;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #0f4c81;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 76, 129, 0.35);
+      margin-top: -7px;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      background: #0369a1;
+    }
+
+    input[type="range"].screen-slider::-webkit-slider-thumb {
+      background: #059669;
+      box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);
+    }
+
+    input[type="range"].screen-slider::-webkit-slider-thumb:hover {
+      background: #047857;
+    }
+
+    canvas {
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 顶部标题与快捷操作栏 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-800 shrink-0">
+          <!-- 投影仪图标 SVG -->
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="4" y="13" width="10" height="7" rx="1.5" fill="#fef3c7" />
+            <path d="M9 13V7" />
+            <line x1="6" y1="9" x2="12" y2="5" stroke="#0284c7" stroke-width="2.4" />
+            <path d="M11 7h9" stroke-dasharray="2 2" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold text-slate-800 tracking-tight">
+            投影仪工作原理演示
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500">
+            拖动凸透镜或屏幕，观察光路与成像变化
+          </p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btnAutoFocus" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2" />
+          </svg>
+          移动屏幕自动调焦
+        </button>
+        <button id="btnReset" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs sm:text-sm font-medium transition">
+          重置实验
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- 核心双栏演示区 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+
+      <!-- 左侧：投影仪折向光路示意图 (占 8 列) -->
+      <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+            <span class="inline-block w-2.5 h-2.5 rounded-full bg-amber-500"></span>
+            <span>投影仪光路图</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+              <input type="checkbox" id="toggleMirror" checked class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500" />
+              <span>平面镜</span>
+            </label>
+            <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-slate-600 hover:text-slate-900">
+              <input type="checkbox" id="toggleRays" checked class="w-4 h-4 rounded text-sky-600 focus:ring-sky-500" />
+              <span>光线方向</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- 主画布区域 -->
+        <div class="relative flex-1 min-h-[340px] sm:min-h-[400px] bg-white">
+          <canvas id="projectorCanvas" class="w-full h-full block"></canvas>
+
+          <!-- 右上角状态标签（避免遮挡底部图形） -->
+          <div class="absolute top-3 right-3 pointer-events-none">
+            <div id="focusStatusBadge" class="px-3 py-1 rounded-lg text-xs font-semibold shadow-sm transition-colors duration-200 bg-emerald-100 text-emerald-800 border border-emerald-300">
+              ✓ 屏幕画面清晰
+            </div>
+          </div>
+        </div>
+
+        <!-- 实时物理参数条 -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-slate-200 bg-slate-50/70 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-center">
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">镜头焦距 (f)</div>
+            <div class="text-base font-bold text-slate-800"><span id="valFocal">10.0</span> cm</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">物距 (f &lt; u &lt; 2f)</div>
+            <div class="text-base font-bold text-sky-700"><span id="valU">15.0</span> cm</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">总像距 (v = v₁ + v₂)</div>
+            <div class="text-base font-bold text-emerald-700"><span id="valV">30.0</span> cm</div>
+          </div>
+          <div class="p-2.5">
+            <div class="text-xs text-slate-500">凸透镜成像性质</div>
+            <div id="valNature" class="text-sm font-bold text-amber-800 mt-0.5">倒立、放大实像 (2.0×)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 右侧：人眼双视角对照（低头看投影片 vs 抬头看屏幕） (占 4 列) -->
+      <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+        <div class="px-4 py-3 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-slate-700">
+            <svg class="w-4 h-4 text-emerald-700" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <rect x="2" y="3" width="20" height="14" rx="2" />
+              <path d="M8 21h8M12 17v4" />
+            </svg>
+            <span>人眼视角对照</span>
+          </div>
+
+          <!-- 投影片图案切换 -->
+          <div class="flex items-center gap-1 bg-slate-200/70 p-0.5 rounded-lg text-xs">
+            <button data-slide="letterF" class="slide-type-btn px-2 py-1 rounded-md bg-white text-slate-800 font-semibold shadow-sm transition">字母 F</button>
+            <button data-slide="arrow" class="slide-type-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">箭头</button>
+            <button data-slide="house" class="slide-type-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">小房子</button>
+          </div>
+        </div>
+
+        <!-- 投影片放置方向切换条 -->
+        <div class="px-4 py-2.5 bg-amber-50/90 border-b border-amber-200/80 flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-amber-900">投影片放法：</span>
+          <button id="btnFlipSlide" class="px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-semibold shadow-sm transition">
+            倒放（顶朝人）
+          </button>
+        </div>
+
+        <!-- 双视角对照画布区 -->
+        <div class="flex-1 flex flex-col justify-between p-4 bg-slate-900 relative min-h-[270px] gap-3">
+          <div class="grid grid-cols-12 gap-2.5 items-stretch flex-1">
+            <!-- 左侧小窗：人低头看投影片 -->
+            <div class="col-span-5 flex flex-col items-center justify-between bg-slate-800/90 rounded-xl p-2 border border-slate-700">
+              <span class="text-[11px] font-semibold text-amber-300 text-center">低头看投影片</span>
+              <canvas id="slideMiniCanvas" class="w-full aspect-square max-w-[100px] block my-1"></canvas>
+              <span id="slideDirHint" class="text-[11px] text-slate-300 text-center">顶朝人（倒放）</span>
+            </div>
+
+            <!-- 右侧大窗：人抬头看屏幕 -->
+            <div class="col-span-7 flex flex-col items-center justify-between bg-slate-800/90 rounded-xl p-2 border border-slate-700">
+              <span class="text-[11px] font-semibold text-emerald-300 text-center">抬头看屏幕</span>
+              <canvas id="screenViewCanvas" class="w-full flex-1 max-h-[160px] block my-1 rounded"></canvas>
+              <span id="screenDirHint" class="text-[11px] text-emerald-300 font-semibold text-center">屏幕正立</span>
+            </div>
+          </div>
+
+          <!-- 画面清晰度条 -->
+          <div class="w-full space-y-1">
+            <div class="flex justify-between text-xs text-slate-300">
+              <span>清晰度</span>
+              <span id="sharpnessPercent" class="font-semibold text-emerald-400">100%</span>
+            </div>
+            <div class="w-full h-2 bg-slate-700 rounded-full overflow-hidden">
+              <div id="sharpnessBar" class="h-full bg-emerald-500 transition-all duration-150" style="width: 100%"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 精确参数滑块与课堂预设情景 -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <!-- 滑块 1：调节物距 u -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="sliderU" class="text-sm font-semibold text-sky-900 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-sky-700 inline-block"></span>
+              物距 u（f &lt; u &lt; 2f）
+            </label>
+            <span class="text-sm font-bold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-lg border border-sky-200">
+              u = <span id="labelU">15.0</span> cm
+            </span>
+          </div>
+          <input type="range" id="sliderU" min="12.5" max="18.5" step="0.2" value="15.0" class="w-full" />
+        </div>
+
+        <!-- 滑块 2：调节屏幕位置（改变总像距 v = v1 + v2） -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label for="sliderV2" class="text-sm font-semibold text-emerald-900 flex items-center gap-2">
+              <span class="w-3 h-3 rounded-sm bg-emerald-700 inline-block"></span>
+              总像距 v（v = v₁ + v₂）
+            </label>
+            <span class="text-sm font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
+              v = <span id="labelV">30.0</span> cm
+            </span>
+          </div>
+          <input type="range" id="sliderV2" min="10.0" max="46.0" step="0.2" value="23.0" class="w-full screen-slider" />
+        </div>
+      </div>
+
+      <!-- 课堂探究情景按钮 -->
+      <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500 mr-1">快捷演示：</span>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="15.0" data-v2="23.0" data-inverted="true" data-mirror="true">
+          ① 倒放（屏幕正立）
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="15.0" data-v2="23.0" data-inverted="false" data-mirror="true">
+          ② 正放（屏幕倒立）
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="13.0" data-v2="35.3" data-inverted="true" data-mirror="true">
+          ③ 物近像远像变大
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="15.0" data-v2="23.0" data-inverted="true" data-mirror="false">
+          ④ 去掉平面镜
+        </button>
+      </div>
+    </div>
+
+    <!-- 底部极简规律总结 -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-4 mb-4">
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm text-slate-700">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="font-bold text-amber-800">① 正放与倒放：</span>人面向屏幕，投影片<strong>顶朝人</strong>为倒放（屏幕正立），<strong>顶朝屏幕</strong>为正放（屏幕倒立）。
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="font-bold text-sky-800">② 透镜与平面镜：</span>凸透镜（<code class="bg-white px-1 rounded border">f &lt; u &lt; 2f</code>）成倒立放大实像；平面镜只<strong>改变光路方向</strong>。
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+          <span class="font-bold text-emerald-800">③ 画面变大：</span><strong>物近像远像变大</strong>（凸透镜下移、屏幕右移）。
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * 投影仪工作原理与平面镜改向交互演示 — 折向光路引擎与渲染逻辑
+     * ============================================================================
+     */
+
+    // 兼容部分嵌入式浏览器环境，避免调用 ctx.roundRect 时抛出 TypeError
+    if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+      CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+        const radius = typeof r === 'number'
+          ? Math.max(0, Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2))
+          : 0;
+        this.moveTo(x + radius, y);
+        this.arcTo(x + w, y, x + w, y + h, radius);
+        this.arcTo(x + w, y + h, x, y + h, radius);
+        this.arcTo(x, y + h, x, y, radius);
+        this.arcTo(x, y, x + w, y, radius);
+        this.closePath();
+        return this;
+      };
+    }
+
+    const state = {
+      f: 10.0,               // 凸透镜焦距 (cm)
+      u: 15.0,               // 物距：投影片到凸透镜的距离 (cm)，满足 f < u < 2f
+      mirrorY: 22.0,         // 45° 平面镜中心距投影片的竖直高度 (cm)
+      v2: 23.0,              // 平面镜中心到屏幕的水平距离 (cm)
+      slideHalfSize: 1.5,    // 投影片图案半宽/半高 (cm)
+      slideType: 'letterF',  // 投影片图案: 'letterF' | 'arrow' | 'house'
+      slideInverted: true,   // true = 倒放（顶朝人），false = 正放（顶朝屏幕）
+      hasMirror: true,       // 是否启用顶部 45° 平面镜
+      showRays: true,        // 是否显示光路与方向箭头
+      dragging: null,        // 'lens' | 'screen' | null
+      dragOffsetCm: 0,
+      hoverTarget: null,
+      animatingFocus: false,
+      targetV2: 23.0
+    };
+
+    const projectorCanvas = document.getElementById('projectorCanvas');
+    const projCtx = projectorCanvas.getContext('2d');
+    const slideMiniCanvas = document.getElementById('slideMiniCanvas');
+    const miniCtx = slideMiniCanvas.getContext('2d');
+    const screenViewCanvas = document.getElementById('screenViewCanvas');
+    const scrCtx = screenViewCanvas.getContext('2d');
+
+    // 坐标系映射参数
+    const coord = {
+      scale: 8,
+      axisX: 180,
+      slideY: 310
+    };
+
+    /**
+     * 投影仪折向光路物理计算
+     * 总像距 v = v1 + v2，其中 v1 = mirrorY - u
+     */
+    function calculateProjectorOptics() {
+      const { u, f, mirrorY, v2, slideHalfSize, slideInverted } = state;
+      const v1 = mirrorY - u;
+      const vTotal = v1 + v2;
+      const vIdeal = (u * f) / (u - f);
+      const magnification = vIdeal / u;
+
+      // 投影片顶部相对主光轴的水平坐标：倒放时顶朝人（左侧 -），正放时顶朝屏幕（右侧 +）
+      const tipX = slideInverted ? -slideHalfSize : slideHalfSize;
+
+      // 光线 1（平行主光轴向上入射 -> 过上方焦点 F）与 45° 平面镜 (y = mirrorY + x) 的交点
+      const m1X = (tipX * (1 - v1 / f)) / (1 + tipX / f);
+      const m1Y = mirrorY + m1X;
+
+      // 光线 2（过光心 O -> 方向不变）与 45° 平面镜的交点
+      const m2X = (-tipX * (v1 / u)) / (1 + tipX / u);
+      const m2Y = mirrorY + m2X;
+
+      // 两条反射光线在屏幕 (x = v2) 处相对主光轴 (y = mirrorY) 的高度
+      const h1OnScreen = tipX * (1 - vTotal / f);
+      const h2OnScreen = -tipX * (vTotal / u);
+      const hCenterOnScreen = (h1OnScreen + h2OnScreen) / 2;
+      const blurRadiusCm = Math.abs(h1OnScreen - h2OnScreen) / 2;
+
+      const deltaV = Math.abs(vTotal - vIdeal);
+      const isFocused = deltaV <= 0.45;
+      const sharpness = Math.max(
+        0,
+        Math.min(100, Math.round(100 * Math.exp(-Math.pow(deltaV / 4.5, 2))))
+      );
+
+      return {
+        v1,
+        vTotal,
+        vIdeal,
+        magnification,
+        tipX,
+        m1X,
+        m1Y,
+        m2X,
+        m2Y,
+        h1OnScreen,
+        h2OnScreen,
+        hCenterOnScreen,
+        blurRadiusCm,
+        isFocused,
+        sharpness
+      };
+    }
+
+    function cmToPxX(xCm) {
+      return coord.axisX + xCm * coord.scale;
+    }
+
+    function pxToCmX(xPx) {
+      return (xPx - coord.axisX) / coord.scale;
+    }
+
+    function cmToPxY(yCm) {
+      return coord.slideY - yCm * coord.scale;
+    }
+
+    function pxToCmY(yPx) {
+      return (coord.slideY - yPx) / coord.scale;
+    }
+
+    function resizeCanvases() {
+      const dpr = window.devicePixelRatio || 1;
+
+      const pRect = projectorCanvas.parentElement.getBoundingClientRect();
+      projectorCanvas.width = Math.max(300, Math.floor(pRect.width * dpr));
+      projectorCanvas.height = Math.max(300, Math.floor(pRect.height * dpr));
+      projCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      // 横向覆盖 [-21 cm, +51 cm] 共 72 cm（左侧留出充足空间绘制“人（面向屏幕）”）
+      coord.scale = Math.max(1, Math.min(pRect.width / 72, pRect.height / 47));
+      coord.axisX = pRect.width * (21 / 72);
+      coord.slideY = pRect.height * (37 / 47);
+
+      const mRect = slideMiniCanvas.getBoundingClientRect();
+      const mSize = Math.max(80, Math.floor(Math.min(mRect.width || 96, mRect.height || 96)));
+      slideMiniCanvas.width = mSize * dpr;
+      slideMiniCanvas.height = mSize * dpr;
+      miniCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const sRect = screenViewCanvas.getBoundingClientRect();
+      const sW = Math.max(140, Math.floor(sRect.width || 180));
+      const sH = Math.max(120, Math.floor(sRect.height || 150));
+      screenViewCanvas.width = sW * dpr;
+      screenViewCanvas.height = sH * dpr;
+      scrCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    /**
+     * 绘制光学射线与传播方向箭头
+     */
+    function drawRayWithArrow(ctx, x1, y1, x2, y2, color, arrowPos = 0.52, dashed = false) {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 6) return;
+
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineWidth = dashed ? 1.5 : 1.8;
+      if (dashed) {
+        ctx.setLineDash([5, 4]);
+      }
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (!dashed && len >= 16) {
+        const angle = Math.atan2(dy, dx);
+        const ax = x1 + dx * arrowPos;
+        const ay = y1 + dy * arrowPos;
+        const aLen = 8.5;
+        const spread = 0.42;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.lineTo(ax - aLen * Math.cos(angle - spread), ay - aLen * Math.sin(angle - spread));
+        ctx.lineTo(ax - aLen * 0.62 * Math.cos(angle), ay - aLen * 0.62 * Math.sin(angle));
+        ctx.lineTo(ax - aLen * Math.cos(angle + spread), ay - aLen * Math.sin(angle + spread));
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    /**
+     * 绘制双向尺寸标尺（支持竖直左侧标注与水平底部标注）
+     */
+    function drawDimension(ctx, x1, y1, x2, y2, labelText, alignSide = 'bottom') {
+      const dx = x2 - x1;
+      const dy = y2 - y1;
+      const len = Math.hypot(dx, dy);
+      if (len < 10) return;
+
+      const angle = Math.atan2(dy, dx);
+      const head = 5.5;
+      const spread = 0.48;
+
+      ctx.save();
+      ctx.strokeStyle = '#475569';
+      ctx.fillStyle = '#475569';
+      ctx.lineWidth = 1.35;
+
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      // 起点箭头
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 + head * Math.cos(angle - spread), y1 + head * Math.sin(angle - spread));
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 + head * Math.cos(angle + spread), y1 + head * Math.sin(angle + spread));
+      ctx.stroke();
+
+      // 终点箭头
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(angle - spread), y2 - head * Math.sin(angle - spread));
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - head * Math.cos(angle + spread), y2 - head * Math.sin(angle + spread));
+      ctx.stroke();
+
+      const mx = (x1 + x2) / 2;
+      const my = (y1 + y2) / 2;
+      ctx.font = '600 12px "Noto Sans SC", "Inter", sans-serif';
+      if (alignSide === 'left') {
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(labelText, mx - 6, my);
+      } else {
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(labelText, mx, my + 5);
+      }
+      ctx.restore();
+    }
+
+    /**
+     * 绘制站在投影仪后方、面向屏幕的人（简洁视线与人物轮廓）
+     */
+    function drawObserverPerson(ctx, personX, footY, eyeY, slideTargetX, slideTargetY, screenTargetX, screenTargetY) {
+      ctx.save();
+      const headR = 9;
+      const headCy = eyeY;
+
+      // 1. 两条视线虚线（低头看投影片 + 抬头看屏幕）
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.45)';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 4]);
+
+      ctx.beginPath();
+      ctx.moveTo(personX + headR, eyeY + 2);
+      ctx.lineTo(slideTargetX - 18, slideTargetY - 4);
+      ctx.stroke();
+
+      if (state.hasMirror) {
+        ctx.beginPath();
+        ctx.moveTo(personX + headR, eyeY - 2);
+        ctx.lineTo(screenTargetX - 10, screenTargetY);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // 2. 人物简笔画（面向右侧屏幕）
+      ctx.strokeStyle = '#1e293b';
+      ctx.fillStyle = '#e0f2fe';
+      ctx.lineWidth = 2.2;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.arc(personX, headCy, headR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 朝右的眼睛
+      ctx.fillStyle = '#0f172a';
+      ctx.beginPath();
+      ctx.arc(personX + 4.5, headCy - 1, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      const neckY = headCy + headR;
+      const hipY = neckY + (footY - neckY) * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(personX, neckY);
+      ctx.lineTo(personX, hipY);
+      ctx.moveTo(personX, hipY);
+      ctx.lineTo(personX - 6, footY);
+      ctx.moveTo(personX, hipY);
+      ctx.lineTo(personX + 7, footY);
+      ctx.moveTo(personX, neckY + 8);
+      ctx.lineTo(personX + 11, neckY + 18);
+      ctx.stroke();
+
+      // 极简人物标注
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '700 13px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('人', personX, headCy - headR - 6);
+
+      ctx.restore();
+    }
+
+    /**
+     * 绘制投影片与屏幕上的对称/非对称图案（支持正立 orientation = 1 与倒立 orientation = -1）
+     */
+    function drawPattern(ctx, cx, cy, halfSize, type, orientation, color) {
+      if (halfSize < 2) return;
+      ctx.save();
+      ctx.translate(cx, cy);
+      if (orientation < 0) {
+        // 凸透镜成倒立实像时，上下颠倒且左右相反（等效旋转 180°）
+        ctx.scale(-1, -1);
+      }
+
+      ctx.strokeStyle = color;
+      ctx.fillStyle = color;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      if (type === 'letterF') {
+        const lw = Math.max(2.6, halfSize * 0.24);
+        const leftX = -halfSize * 0.48;
+        const rightX = halfSize * 0.56;
+        const topY = -halfSize * 0.82;
+        const midY = -halfSize * 0.04;
+        const botY = halfSize * 0.82;
+
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        // 竖画
+        ctx.moveTo(leftX, botY);
+        ctx.lineTo(leftX, topY);
+        // 顶部横画
+        ctx.lineTo(rightX, topY);
+        // 中部短横画
+        ctx.moveTo(leftX, midY);
+        ctx.lineTo(rightX * 0.72, midY);
+        ctx.stroke();
+      } else if (type === 'arrow') {
+        const topY = -halfSize * 0.85;
+        const botY = halfSize * 0.85;
+        const headH = halfSize * 0.58;
+        const headW = halfSize * 0.52;
+
+        ctx.lineWidth = Math.max(2.8, halfSize * 0.22);
+        ctx.beginPath();
+        ctx.moveTo(0, botY);
+        ctx.lineTo(0, topY + headH * 0.55);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(0, topY);
+        ctx.lineTo(-headW, topY + headH);
+        ctx.lineTo(headW, topY + headH);
+        ctx.closePath();
+        ctx.fill();
+      } else if (type === 'house') {
+        const roofTopY = -halfSize * 0.86;
+        const eaveY = -halfSize * 0.14;
+        const baseY = halfSize * 0.84;
+        const halfW = halfSize * 0.64;
+
+        // 屋顶三角形
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath();
+        ctx.moveTo(0, roofTopY);
+        ctx.lineTo(-halfW * 1.18, eaveY);
+        ctx.lineTo(halfW * 1.18, eaveY);
+        ctx.closePath();
+        ctx.fill();
+
+        // 墙体
+        ctx.fillStyle = color;
+        ctx.fillRect(-halfW, eaveY, halfW * 2, baseY - eaveY);
+
+        // 门
+        ctx.fillStyle = '#fef3c7';
+        const doorW = halfW * 0.52;
+        const doorH = (baseY - eaveY) * 0.58;
+        ctx.fillRect(-doorW / 2, baseY - doorH, doorW, doorH);
+      }
+
+      ctx.restore();
+    }
+
+    /**
+     * 渲染左侧投影仪装置与折向光路图
+     */
+    function renderProjectorBench() {
+      const dpr = window.devicePixelRatio || 1;
+      const width = projectorCanvas.width / dpr;
+      const height = projectorCanvas.height / dpr;
+      const ctx = projCtx;
+      const optics = calculateProjectorOptics();
+
+      ctx.clearRect(0, 0, width, height);
+
+      const axisX = coord.axisX;
+      const slideY = coord.slideY;
+      const lensY = cmToPxY(state.u);
+      const mirrorCenterY = cmToPxY(state.mirrorY);
+      const screenX = cmToPxX(state.v2);
+
+      // 1. 绘制折向主光轴（竖直段 + 水平反射段）
+      ctx.save();
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 1.4;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(axisX, slideY + 34);
+      ctx.lineTo(axisX, state.hasMirror ? mirrorCenterY : 16);
+      if (state.hasMirror) {
+        ctx.lineTo(width - 14, mirrorCenterY);
+      }
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. 绘制底部光源与聚光镜底座
+      const boxW = 9.2 * coord.scale;
+      const boxH = 5.0 * coord.scale;
+      ctx.save();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(axisX - boxW / 2, slideY + 4, boxW, boxH, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // 发光灯泡图标
+      const lampY = slideY + 4 + boxH * 0.62;
+      const glow = ctx.createRadialGradient(axisX, lampY, 2, axisX, lampY, boxW * 0.42);
+      glow.addColorStop(0, 'rgba(253, 224, 71, 0.95)');
+      glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(axisX, lampY, boxW * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#f59e0b';
+      ctx.beginPath();
+      ctx.arc(axisX, lampY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '600 12px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('光源', axisX, slideY + boxH + 17);
+      ctx.restore();
+
+      // 2.5 绘制左侧观察者“人”（明确解答人在哪儿）
+      const personPxX = cmToPxX(-16.2);
+      const personFootY = slideY + boxH + 4;
+      const personEyeY = cmToPxY(9.5);
+      drawObserverPerson(ctx, personPxX, personFootY, personEyeY, axisX, slideY, screenX, mirrorCenterY);
+
+      // 3. 绘制焦点 F 与 2F 标记（随凸透镜上下移动）
+      ctx.save();
+      ctx.font = '600 11px "Inter", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      [-state.f, state.f, 2 * state.f].forEach((offsetCm) => {
+        const fy = cmToPxY(state.u + offsetCm);
+        if (fy < 14 || fy > slideY + 24) return;
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.arc(axisX, fy, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        const label = Math.abs(offsetCm) === 2 * state.f ? '2F' : 'F';
+        ctx.fillText(label, axisX + 7, fy);
+      });
+      ctx.restore();
+
+      // 4. 绘制投影片（载物台上的水平发光片，明确标出“头/顶”朝向哪边）
+      const slideTipPxX = cmToPxX(optics.tipX);
+      const slideTailPxX = cmToPxX(-optics.tipX);
+      ctx.save();
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(axisX - 2.8 * coord.scale, slideY);
+      ctx.lineTo(axisX + 2.8 * coord.scale, slideY);
+      ctx.stroke();
+
+      // 投影片上的物体矢量（红色粗箭头，从底指向顶）
+      drawRayWithArrow(ctx, slideTailPxX, slideY - 4, slideTipPxX, slideY - 4, '#dc2626', 0.85, false);
+
+      // 在箭头尖端标出“顶”
+      ctx.fillStyle = '#dc2626';
+      ctx.font = '700 11px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('顶', slideTipPxX, slideY - 12);
+
+      ctx.fillStyle = '#9a3412';
+      ctx.font = '600 13px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('投影片', axisX + 3.1 * coord.scale, slideY);
+      ctx.restore();
+
+      // 5. 绘制 45° 平面镜（如果启用）
+      const mirrorHalfSpan = 4.6 * coord.scale;
+      if (state.hasMirror) {
+        ctx.save();
+        // 镜面玻璃反射面
+        ctx.strokeStyle = '#0284c7';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(axisX - mirrorHalfSpan, mirrorCenterY + mirrorHalfSpan);
+        ctx.lineTo(axisX + mirrorHalfSpan, mirrorCenterY - mirrorHalfSpan);
+        ctx.stroke();
+
+        // 镜背斜线阴影
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.3;
+        for (let k = -3; k <= 3; k++) {
+          const bx = axisX + k * (mirrorHalfSpan * 0.28);
+          const by = mirrorCenterY - k * (mirrorHalfSpan * 0.28);
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx - 5, by - 5);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = '#0369a1';
+        ctx.font = '600 13px "Noto Sans SC", sans-serif';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('平面镜', axisX - mirrorHalfSpan * 0.45, mirrorCenterY - mirrorHalfSpan * 0.45 - 6);
+        ctx.restore();
+      }
+
+      // 6. 绘制右侧垂直屏幕（仅当有平面镜时作为主投影幕布）
+      const screenHalfH = 12.5 * coord.scale;
+      const isScreenActive = state.dragging === 'screen' || state.hoverTarget === 'screen';
+      ctx.save();
+      ctx.strokeStyle = isScreenActive ? '#059669' : '#334155';
+      ctx.lineWidth = isScreenActive ? 4.5 : 3.5;
+      ctx.beginPath();
+      ctx.moveTo(screenX, mirrorCenterY - screenHalfH);
+      ctx.lineTo(screenX, mirrorCenterY + screenHalfH);
+      ctx.stroke();
+
+      // 屏幕支架底座
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(screenX - 10, mirrorCenterY + screenHalfH, 20, 5);
+
+      ctx.fillStyle = '#065f46';
+      ctx.font = '600 13px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('屏幕', screenX, mirrorCenterY - screenHalfH - 8);
+      ctx.restore();
+
+      // 7. 绘制完整光路与方向箭头
+      if (state.showRays) {
+        const lensHit1X = cmToPxX(optics.tipX);
+        const lensHit2X = axisX;
+
+        // 7.1 入射光线（投影片 -> 凸透镜）
+        drawRayWithArrow(ctx, slideTipPxX, slideY, lensHit1X, lensY, '#d97706', 0.55, false);
+        drawRayWithArrow(ctx, slideTipPxX, slideY, lensHit2X, lensY, '#0284c7', 0.55, false);
+
+        if (state.hasMirror) {
+          const m1PxX = cmToPxX(optics.m1X);
+          const m1PxY = cmToPxY(optics.m1Y);
+          const m2PxX = cmToPxX(optics.m2X);
+          const m2PxY = cmToPxY(optics.m2Y);
+
+          // 7.2 折射光线（凸透镜 -> 45° 平面镜）
+          drawRayWithArrow(ctx, lensHit1X, lensY, m1PxX, m1PxY, '#d97706', 0.55, false);
+          drawRayWithArrow(ctx, lensHit2X, lensY, m2PxX, m2PxY, '#0284c7', 0.55, false);
+
+          // 7.3 反射光线（45° 平面镜 -> 屏幕）
+          const scr1Y = cmToPxY(state.mirrorY + optics.h1OnScreen);
+          const scr2Y = cmToPxY(state.mirrorY + optics.h2OnScreen);
+
+          // 光束淡色填充
+          ctx.save();
+          ctx.fillStyle = 'rgba(245, 158, 11, 0.11)';
+          ctx.beginPath();
+          ctx.moveTo(m1PxX, m1PxY);
+          ctx.lineTo(screenX, scr1Y);
+          ctx.lineTo(screenX, scr2Y);
+          ctx.lineTo(m2PxX, m2PxY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+
+          drawRayWithArrow(ctx, m1PxX, m1PxY, screenX, scr1Y, '#d97706', 0.45, false);
+          drawRayWithArrow(ctx, m2PxX, m2PxY, screenX, scr2Y, '#0284c7', 0.45, false);
+
+          // 7.4 在屏幕上绘制汇聚的放大像矢量，并标注“顶”
+          const imgTipY = cmToPxY(state.mirrorY + optics.hCenterOnScreen);
+          ctx.save();
+          if (!optics.isFocused) {
+            ctx.globalAlpha = 0.45;
+          }
+          drawRayWithArrow(ctx, screenX - 5, mirrorCenterY, screenX - 5, imgTipY, '#dc2626', 0.88, false);
+          ctx.fillStyle = '#dc2626';
+          ctx.font = '700 11px "Noto Sans SC", sans-serif';
+          ctx.textAlign = 'right';
+          ctx.fillText('顶', screenX - 10, imgTipY);
+          ctx.restore();
+        } else {
+          // 去掉平面镜时：光线穿过凸透镜后继续向天花板直射
+          const topY = 12;
+          const tTop1 = (pxToCmY(topY) - state.u) / state.f;
+          const topX1 = cmToPxX(optics.tipX * (1 - tTop1));
+
+          const tTop2 = (pxToCmY(topY) - state.u) / state.u;
+          const topX2 = cmToPxX(-tTop2 * optics.tipX);
+
+          drawRayWithArrow(ctx, lensHit1X, lensY, topX1, topY, '#d97706', 0.45, false);
+          drawRayWithArrow(ctx, lensHit2X, lensY, topX2, topY, '#0284c7', 0.45, false);
+
+          ctx.save();
+          ctx.fillStyle = '#dc2626';
+          ctx.font = '600 12px "Noto Sans SC", sans-serif';
+          ctx.textAlign = 'left';
+          ctx.fillText('↑ 射向天花板', Math.max(topX1, topX2) + 10, topY + 14);
+          ctx.restore();
+        }
+      }
+
+      // 8. 绘制可上下拖动的凸透镜（水平双凸透镜）
+      const lensHalfW = 4.2 * coord.scale;
+      const lensRy = Math.max(6.5, 0.72 * coord.scale);
+      const isLensActive = state.dragging === 'lens' || state.hoverTarget === 'lens';
+      ctx.save();
+      if (isLensActive) {
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+        ctx.beginPath();
+        ctx.roundRect(axisX - lensHalfW - 8, lensY - lensRy - 7, (lensHalfW + 8) * 2, (lensRy + 7) * 2, 10);
+        ctx.fill();
+      }
+      const lGrad = ctx.createLinearGradient(axisX, lensY - lensRy, axisX, lensY + lensRy);
+      lGrad.addColorStop(0, '#bae6fd');
+      lGrad.addColorStop(0.5, '#e0f2fe');
+      lGrad.addColorStop(1, '#7dd3fc');
+      ctx.fillStyle = lGrad;
+      ctx.strokeStyle = isLensActive ? '#0284c7' : '#1e567a';
+      ctx.lineWidth = isLensActive ? 2.6 : 2.1;
+      ctx.beginPath();
+      ctx.ellipse(axisX, lensY, lensHalfW, lensRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#0f4c81';
+      ctx.font = '600 13px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('凸透镜', axisX + lensHalfW + 10, lensY);
+      ctx.restore();
+
+      // 9. 绘制尺寸标注：物距 u（左侧竖直）与 像距分段 v1, v2
+      const dimLeftX = axisX - 5.8 * coord.scale;
+      drawDimension(ctx, dimLeftX, slideY, dimLeftX, lensY, `物距 u`, 'left');
+      if (state.hasMirror) {
+        drawDimension(ctx, dimLeftX, lensY, dimLeftX, mirrorCenterY, `v₁`, 'left');
+        const dimBottomY = mirrorCenterY + screenHalfH + 14;
+        drawDimension(ctx, axisX, dimBottomY, screenX, dimBottomY, `像距 v₂`, 'bottom');
+      }
+    }
+
+    /**
+     * 渲染右上小窗：“① 低头看投影片（俯视图）”
+     * 人站在左侧面向右侧屏幕，低头俯视时：右侧（朝屏幕）为上方，左侧（朝人）为下方
+     */
+    function renderSlideMiniView() {
+      const dpr = window.devicePixelRatio || 1;
+      const size = slideMiniCanvas.width / dpr;
+      const ctx = miniCtx;
+
+      ctx.clearRect(0, 0, size, size);
+
+      const pad = 6;
+      const boxSize = size - pad * 2;
+      ctx.save();
+      ctx.fillStyle = '#fef3c7';
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, boxSize, boxSize, 8);
+      ctx.fill();
+      ctx.stroke();
+
+      // 方位小提示：上方=朝屏幕，下方=朝人
+      ctx.fillStyle = '#92400e';
+      ctx.font = '600 9px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('朝屏幕', size / 2, pad + 11);
+      ctx.fillText('朝人', size / 2, size - pad - 4);
+
+      // 当投影片正放 (slideInverted = false) 时，顶朝屏幕（俯视正立 +1）
+      // 当投影片倒放 (slideInverted = true) 时，顶朝人（俯视倒立 -1）
+      const slideOrientation = state.slideInverted ? -1 : 1;
+      drawPattern(ctx, size / 2, size / 2 + 1, boxSize * 0.27, state.slideType, slideOrientation, '#b45309');
+      ctx.restore();
+    }
+
+    /**
+     * 渲染右侧“② 抬头看前方屏幕”
+     */
+    function renderScreenView() {
+      const dpr = window.devicePixelRatio || 1;
+      const w = screenViewCanvas.width / dpr;
+      const h = screenViewCanvas.height / dpr;
+      const ctx = scrCtx;
+      const optics = calculateProjectorOptics();
+
+      ctx.clearRect(0, 0, w, h);
+
+      // 1. 教室白色投影幕布背景
+      const pad = 12;
+      const scrW = w - pad * 2;
+      const scrH = h - pad * 2;
+
+      ctx.save();
+      ctx.fillStyle = state.hasMirror ? '#f8fafc' : '#1e293b';
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, scrW, scrH, 6);
+      ctx.fill();
+      ctx.stroke();
+
+      if (!state.hasMirror) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '600 13px "Noto Sans SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('未安装平面镜，光线未射向屏幕', w / 2, h / 2);
+        ctx.restore();
+        return;
+      }
+
+      // 裁剪到幕布内
+      ctx.beginPath();
+      ctx.roundRect(pad + 2, pad + 2, scrW - 4, scrH - 4, 4);
+      ctx.clip();
+
+      // 投影光圈背景
+      const cx = w / 2;
+      const cy = h / 2;
+      const lightGlow = ctx.createRadialGradient(cx, cy, 10, cx, cy, Math.max(scrW, scrH) * 0.65);
+      lightGlow.addColorStop(0, '#ffffff');
+      lightGlow.addColorStop(1, '#e2e8f0');
+      ctx.fillStyle = lightGlow;
+      ctx.fillRect(pad, pad, scrW, scrH);
+
+      // 2. 绘制投影图案（根据失焦程度添加高斯模糊）
+      // 当投影片倒放 (slideInverted = true) 时，屏幕上得到正立像 (orientation = +1)
+      const orientation = state.slideInverted ? 1 : -1;
+      const baseHalfPx = 18;
+      const currentMag = Math.abs(optics.hCenterOnScreen) / state.slideHalfSize;
+      const patternHalfPx = baseHalfPx * currentMag;
+      const blurPx = Math.min(16, optics.blurRadiusCm * 2.2);
+
+      ctx.save();
+      if (blurPx > 0.35 && 'filter' in ctx) {
+        ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+      }
+      ctx.globalAlpha = Math.max(0.42, 0.42 + 0.58 * (optics.sharpness / 100));
+      drawPattern(ctx, cx, cy, patternHalfPx, state.slideType, orientation, '#1d4ed8');
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    /**
+     * 更新界面读数与文字提示
+     */
+    function updateUI() {
+      const optics = calculateProjectorOptics();
+
+      document.getElementById('sliderU').value = state.u;
+      document.getElementById('sliderV2').value = state.v2;
+      document.getElementById('labelU').textContent = state.u.toFixed(1);
+      document.getElementById('labelV').textContent = optics.vTotal.toFixed(1);
+
+      document.getElementById('valFocal').textContent = state.f.toFixed(1);
+      document.getElementById('valU').textContent = state.u.toFixed(1);
+      document.getElementById('valV').textContent = optics.vTotal.toFixed(1);
+      document.getElementById('valNature').textContent = `倒立、放大实像 (${optics.magnification.toFixed(1)}×)`;
+
+      const flipBtn = document.getElementById('btnFlipSlide');
+      const slideDirHint = document.getElementById('slideDirHint');
+      const screenDirHint = document.getElementById('screenDirHint');
+
+      if (state.slideInverted) {
+        flipBtn.className = 'px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 active:scale-95 text-white text-xs font-semibold shadow-sm transition';
+        flipBtn.textContent = '倒放（顶朝人）';
+        slideDirHint.textContent = '顶朝人（倒放）';
+        screenDirHint.className = 'text-[11px] text-emerald-300 font-semibold text-center';
+        screenDirHint.textContent = '屏幕正立';
+      } else {
+        flipBtn.className = 'px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 active:scale-95 text-white text-xs font-semibold shadow-sm transition';
+        flipBtn.textContent = '正放（顶朝屏幕）';
+        slideDirHint.textContent = '顶朝屏幕（正放）';
+        screenDirHint.className = 'text-[11px] text-rose-400 font-semibold text-center';
+        screenDirHint.textContent = '屏幕倒立';
+      }
+
+      const sharpnessEl = document.getElementById('sharpnessPercent');
+      const sharpnessBar = document.getElementById('sharpnessBar');
+      const badge = document.getElementById('focusStatusBadge');
+
+      if (!state.hasMirror) {
+        sharpnessEl.textContent = '0%';
+        sharpnessBar.style.width = '0%';
+        badge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm bg-slate-200 text-slate-700 border border-slate-300';
+        badge.textContent = '⚠ 已移除平面镜（光线射向天花板）';
+      } else {
+        sharpnessEl.textContent = `${optics.sharpness}%`;
+        sharpnessBar.style.width = `${optics.sharpness}%`;
+        if (optics.isFocused) {
+          sharpnessEl.className = 'font-semibold text-emerald-400';
+          sharpnessBar.className = 'h-full bg-emerald-500 transition-all duration-150';
+          badge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm bg-emerald-100 text-emerald-800 border border-emerald-300';
+          badge.textContent = `✓ 已合焦：放大 ${optics.magnification.toFixed(1)} 倍实像（清晰）`;
+        } else {
+          sharpnessEl.className = 'font-semibold text-amber-400';
+          sharpnessBar.className = 'h-full bg-amber-500 transition-all duration-150';
+          badge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm bg-amber-100 text-amber-800 border border-amber-300';
+          const hint = optics.vTotal < optics.vIdeal ? '请将屏幕向右拉远' : '请将屏幕向左移近';
+          badge.textContent = `⚠ 画面模糊（${hint}，理论像距 ${optics.vIdeal.toFixed(1)} cm）`;
+        }
+      }
+    }
+
+    function renderAll() {
+      try {
+        updateUI();
+        renderProjectorBench();
+        renderSlideMiniView();
+        renderScreenView();
+      } catch (err) {
+        console.error('渲染投影仪演示时发生错误:', err);
+      }
+    }
+
+    /**
+     * 画布指针交互（上下拖动凸透镜 / 左右拖动屏幕）
+     */
+    function hitTest(x, y) {
+      const axisX = coord.axisX;
+      const lensY = cmToPxY(state.u);
+      const lensHalfW = 4.4 * coord.scale;
+
+      // 命中凸透镜
+      if (Math.abs(x - axisX) <= lensHalfW + 14 && Math.abs(y - lensY) <= 18) {
+        return 'lens';
+      }
+
+      // 命中右侧屏幕
+      if (state.hasMirror) {
+        const screenX = cmToPxX(state.v2);
+        const mirrorCenterY = cmToPxY(state.mirrorY);
+        const screenHalfH = 12.5 * coord.scale;
+        if (Math.abs(x - screenX) <= 18 && Math.abs(y - mirrorCenterY) <= screenHalfH + 10) {
+          return 'screen';
+        }
+      }
+      return null;
+    }
+
+    projectorCanvas.addEventListener('pointerdown', (evt) => {
+      const rect = projectorCanvas.getBoundingClientRect();
+      const x = evt.clientX - rect.left;
+      const y = evt.clientY - rect.top;
+      const target = hitTest(x, y);
+      if (!target) return;
+
+      state.animatingFocus = false;
+      state.dragging = target;
+      projectorCanvas.setPointerCapture(evt.pointerId);
+
+      if (target === 'lens') {
+        state.dragOffsetCm = pxToCmY(y) - state.u;
+      } else if (target === 'screen') {
+        state.dragOffsetCm = pxToCmX(x) - state.v2;
+      }
+      renderAll();
+    });
+
+    projectorCanvas.addEventListener('pointermove', (evt) => {
+      const rect = projectorCanvas.getBoundingClientRect();
+      const x = evt.clientX - rect.left;
+      const y = evt.clientY - rect.top;
+
+      if (state.dragging === 'lens') {
+        const newU = pxToCmY(y) - state.dragOffsetCm;
+        state.u = Math.round(Math.max(12.5, Math.min(18.5, newU)) * 5) / 5;
+        renderAll();
+        return;
+      }
+
+      if (state.dragging === 'screen') {
+        const newV2 = pxToCmX(x) - state.dragOffsetCm;
+        state.v2 = Math.round(Math.max(10.0, Math.min(46.0, newV2)) * 5) / 5;
+        renderAll();
+        return;
+      }
+
+      const hover = hitTest(x, y);
+      if (hover !== state.hoverTarget) {
+        state.hoverTarget = hover;
+        projectorCanvas.style.cursor = hover === 'lens' ? 'ns-resize' : hover === 'screen' ? 'ew-resize' : 'default';
+        renderProjectorBench();
+      }
+    });
+
+    function endDrag(evt) {
+      if (state.dragging) {
+        state.dragging = null;
+        if (evt && evt.pointerId !== undefined) {
+          try {
+            projectorCanvas.releasePointerCapture(evt.pointerId);
+          } catch (e) {}
+        }
+        renderAll();
+      }
+    }
+
+    projectorCanvas.addEventListener('pointerup', endDrag);
+    projectorCanvas.addEventListener('pointercancel', endDrag);
+
+    // 控件事件绑定
+    document.getElementById('sliderU').addEventListener('input', (evt) => {
+      state.animatingFocus = false;
+      state.u = parseFloat(evt.target.value);
+      renderAll();
+    });
+
+    document.getElementById('sliderV2').addEventListener('input', (evt) => {
+      state.animatingFocus = false;
+      const totalV = parseFloat(evt.target.value) + (state.mirrorY - state.u);
+      // 滑块直接映射 v2，保证屏幕位置平滑移动
+      state.v2 = parseFloat(evt.target.value);
+      renderAll();
+    });
+
+    document.getElementById('toggleMirror').addEventListener('change', (evt) => {
+      state.hasMirror = evt.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('toggleRays').addEventListener('change', (evt) => {
+      state.showRays = evt.target.checked;
+      renderAll();
+    });
+
+    document.getElementById('btnFlipSlide').addEventListener('click', () => {
+      state.slideInverted = !state.slideInverted;
+      renderAll();
+    });
+
+    document.getElementById('btnAutoFocus').addEventListener('click', () => {
+      state.hasMirror = true;
+      document.getElementById('toggleMirror').checked = true;
+      const optics = calculateProjectorOptics();
+      const idealV2 = optics.vIdeal - optics.v1;
+      state.targetV2 = Math.max(10.0, Math.min(46.0, idealV2));
+      state.animatingFocus = true;
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state.animatingFocus = false;
+      state.u = 15.0;
+      state.v2 = 23.0;
+      state.slideInverted = true;
+      state.hasMirror = true;
+      state.showRays = true;
+      state.slideType = 'letterF';
+      document.getElementById('toggleMirror').checked = true;
+      document.getElementById('toggleRays').checked = true;
+      updateSlideButtons();
+      renderAll();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.animatingFocus = false;
+        state.u = parseFloat(btn.dataset.u);
+        state.v2 = parseFloat(btn.dataset.v2);
+        state.slideInverted = btn.dataset.inverted === 'true';
+        state.hasMirror = btn.dataset.mirror === 'true';
+        document.getElementById('toggleMirror').checked = state.hasMirror;
+        renderAll();
+      });
+    });
+
+    function updateSlideButtons() {
+      document.querySelectorAll('.slide-type-btn').forEach((btn) => {
+        const active = btn.dataset.slide === state.slideType;
+        btn.className = active
+          ? 'slide-type-btn px-2 py-1 rounded-md bg-white text-slate-800 font-semibold shadow-sm transition'
+          : 'slide-type-btn px-2 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+      });
+    }
+
+    document.querySelectorAll('.slide-type-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.slideType = btn.dataset.slide;
+        updateSlideButtons();
+        renderAll();
+      });
+    });
+
+    function animationLoop() {
+      if (state.animatingFocus) {
+        const diff = state.targetV2 - state.v2;
+        if (Math.abs(diff) < 0.05) {
+          state.v2 = Math.round(state.targetV2 * 10) / 10;
+          state.animatingFocus = false;
+        } else {
+          state.v2 += diff * 0.14;
+        }
+        renderAll();
+      }
+      requestAnimationFrame(animationLoop);
+    }
+
+    window.addEventListener('resize', () => {
+      resizeCanvases();
+      renderAll();
+    });
+
+    window.onload = function () {
+      try {
+        resizeCanvases();
+        renderAll();
+        animationLoop();
+
+        if (typeof ResizeObserver !== 'undefined') {
+          const observer = new ResizeObserver(() => {
+            resizeCanvases();
+            renderAll();
+          });
+          if (projectorCanvas && projectorCanvas.parentElement) observer.observe(projectorCanvas.parentElement);
+          if (slideMiniCanvas && slideMiniCanvas.parentElement) observer.observe(slideMiniCanvas.parentElement);
+          if (screenViewCanvas && screenViewCanvas.parentElement) observer.observe(screenViewCanvas.parentElement);
+        }
+      } catch (err) {
+        console.error('初始化投影仪演示失败:', err);
+      }
+    };
+  </script>
+</body>
+</html>
