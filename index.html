@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>物理虚拟仿真探究实验室 | Physics Virtual Lab</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0b132b 0%, #1c2541 50%, #3a506b 100%);
+      --card-bg: rgba(255, 255, 255, 0.07);
+      --card-border: rgba(255, 255, 255, 0.15);
+      --card-hover-border: rgba(77, 208, 225, 0.6);
+      --card-hover-shadow: 0 16px 36px rgba(0, 0, 0, 0.4), 0 0 24px rgba(77, 208, 225, 0.2);
+      --text-main: #f0f4f8;
+      --text-muted: #94a3b8;
+      --accent-cyan: #4dd0e1;
+      --accent-blue: #38bdf8;
+      --accent-amber: #fbbf24;
+      --accent-emerald: #34d399;
+      --accent-rose: #f43f5e;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* 背景微光背景元素 */
+    .bg-glow {
+      position: absolute;
+      width: 500px;
+      height: 500px;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0.25;
+    }
+    .glow-1 {
+      top: -100px;
+      left: -100px;
+      background: #00f2fe;
+    }
+    .glow-2 {
+      bottom: -100px;
+      right: -100px;
+      background: #4facfe;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 40px 24px 60px;
+      position: relative;
+      z-index: 1;
+      flex: 1;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 48px;
+    }
+
+    .badge-bar {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      padding: 6px 16px;
+      font-size: 13px;
+      color: var(--accent-cyan);
+      margin-bottom: 18px;
+      backdrop-filter: blur(8px);
+    }
+
+    h1 {
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(to right, #ffffff, #b0e0e6, #80d8ff);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 14px;
+    }
+
+    .subtitle {
+      font-size: clamp(1rem, 2vw, 1.15rem);
+      color: var(--text-muted);
+      max-width: 720px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 28px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 28px;
+      backdrop-filter: blur(12px);
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent, var(--theme-color, #4dd0e1), transparent);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-6px);
+      border-color: var(--card-hover-border);
+      box-shadow: var(--card-hover-shadow);
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .card-icon svg {
+      width: 28px;
+      height: 28px;
+      fill: none;
+      stroke: var(--theme-color, #4dd0e1);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .card-title {
+      font-size: 1.28rem;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .card-desc {
+      font-size: 0.93rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+      margin-bottom: 20px;
+      flex: 1;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 24px;
+    }
+
+    .tag {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .card-action {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 16px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--theme-color, #4dd0e1);
+    }
+
+    .card-action svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      stroke-width: 2.5;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.25s ease;
+    }
+
+    .card:hover .card-action svg {
+      transform: translateX(4px);
+    }
+
+    footer {
+      text-align: center;
+      padding: 24px;
+      color: rgba(255, 255, 255, 0.4);
+      font-size: 0.85rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      position: relative;
+      z-index: 1;
+    }
+
+    footer a {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--accent-cyan);
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-glow glow-1"></div>
+  <div class="bg-glow glow-2"></div>
+
+  <div class="container">
+    <header>
+      <div class="badge-bar">
+        <span>⚡ 100% 纯原生离线仿真 · 零外部网络依赖</span>
+      </div>
+      <h1>初中物理虚拟仿真探究实验室</h1>
+      <p class="subtitle">
+        基于 Three.js 与现代 Web 技术的交互式物理虚拟课件平台，涵盖人教版/统编教材核心热学与光学实验。
+      </p>
+    </header>
+
+    <div class="grid">
+      <!-- 实验 1: 自制液体温度计 3D 实验室 -->
+      <a href="./diy_thermometer_3d_lab/" class="card" style="--theme-color: #38bdf8;">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z"></path>
+          </svg>
+        </div>
+        <h2 class="card-title">自制液体温度计 3D 实验室</h2>
+        <p class="card-desc">
+          探究液体热胀冷缩原理、细管放大效应（转换放大法）、薄壁与厚壁玻璃导热对比，以及冰水混合物与沸水两点刻度标定。
+        </p>
+        <div class="tags">
+          <span class="tag">Three.js 3D</span>
+          <span class="tag">热胀冷缩</span>
+          <span class="tag">转换放大法</span>
+          <span class="tag">刻度标定</span>
+        </div>
+        <div class="card-action">
+          <span>进入实验室</span>
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+      </a>
+
+      <!-- 实验 2: 探究固体熔化时温度的变化规律 3D 实验室 -->
+      <a href="./solid_melting_3d_lab/" class="card" style="--theme-color: #fbbf24;">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2v8"></path>
+            <path d="m4.93 10.93 1.41 1.41"></path>
+            <path d="M2 18h2"></path>
+            <path d="M20 18h2"></path>
+            <path d="m19.07 10.93-1.41 1.41"></path>
+            <path d="M22 22H2"></path>
+            <path d="m8 22 4-10 4 10"></path>
+          </svg>
+        </div>
+        <h2 class="card-title">探究固体熔化规律 3D 实验室</h2>
+        <p class="card-desc">
+          规范水浴加热装置，对比晶体（海波）与非晶体（石蜡）熔化过程，结合微观分子动力学状态与动态实时 T-t 曲线绘制。
+        </p>
+        <div class="tags">
+          <span class="tag">水浴加热法</span>
+          <span class="tag">晶体 vs 非晶体</span>
+          <span class="tag">T-t 动态曲线</span>
+          <span class="tag">微观模拟</span>
+        </div>
+        <div class="card-action">
+          <span>进入实验室</span>
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+      </a>
+
+      <!-- 实验 3: 用温度计测量液体温度 3D 实验室 -->
+      <a href="./thermometer_3d_lab/" class="card" style="--theme-color: #34d399;">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M10 2v7.31"></path>
+            <path d="M14 9.3V2"></path>
+            <path d="M8.5 2h7"></path>
+            <circle cx="12" cy="17" r="5"></circle>
+            <path d="M12 12v5"></path>
+          </svg>
+        </div>
+        <h2 class="card-title">用温度计测量液体温度 3D 实验室</h2>
+        <p class="card-desc">
+          根据待测液体挑选温度计量程与分度值，三维空间规范浸入深度与碰壁判断，视线平视防视差，配实时规范诊断评分。
+        </p>
+        <div class="tags">
+          <span class="tag">选量程估温</span>
+          <span class="tag">三维规范浸入</span>
+          <span class="tag">视平线读数</span>
+          <span class="tag">操作诊断</span>
+        </div>
+        <div class="card-action">
+          <span>进入实验室</span>
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+      </a>
+
+      <!-- 实验 4: 温度探究教室：走进微观与测量 -->
+      <a href="./thermometer_physics_lab/" class="card" style="--theme-color: #f43f5e;">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="2" y1="12" x2="22" y2="12"></line>
+            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+          </svg>
+        </div>
+        <h2 class="card-title">温度探究教室：走进微观与测量</h2>
+        <p class="card-desc">
+          人教版热学虚拟仿真课件。打通宏观温度计测量与微观分子热运动剧烈程度对应关系，自主完成摄氏温标分度标定。
+        </p>
+        <div class="tags">
+          <span class="tag">分子热运动</span>
+          <span class="tag">宏微结合</span>
+          <span class="tag">温标标定</span>
+          <span class="tag">双语模式</span>
+        </div>
+        <div class="card-action">
+          <span>进入实验室</span>
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+      </a>
+
+      <!-- 实验 5: 凸透镜成像规律总结交互示意图 -->
+      <a href="./convex_lens_imaging_laws_lab/" class="card" style="--theme-color: #a78bfa;">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24">
+            <path d="M12 2C9 6.5 9 17.5 12 22C15 17.5 15 6.5 12 2Z"></path>
+            <line x1="2" y1="12" x2="22" y2="12" stroke-dasharray="2 2"></line>
+          </svg>
+        </div>
+        <h2 class="card-title">凸透镜成像规律总结交互示意图</h2>
+        <p class="card-desc">
+          全区间交互光具座与实时光路图，拖动调节物距穿越 2F 与 F，动态演示五大关键位置成像特点、放大倍率及规律总表联动。
+        </p>
+        <div class="tags">
+          <span class="tag">光学实验</span>
+          <span class="tag">交互光具座</span>
+          <span class="tag">物距与像距</span>
+          <span class="tag">规律总表</span>
+        </div>
+        <div class="card-action">
+          <span>进入实验室</span>
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+      </a>
+
+      <!-- 实验 6: 凸透镜成像应用演示合集 -->
+      <a href="./convex_lens_applications_lab/" class="card" style="--theme-color: #fb923c;">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            <path d="M11 8v6"></path>
+            <path d="M8 11h6"></path>
+          </svg>
+        </div>
+        <h2 class="card-title">凸透镜成像应用演示合集</h2>
+        <p class="card-desc">
+          集成照相机模型（u &gt; 2f）、投影仪与平面镜改向原理（f &lt; u &lt; 2f）、放大镜虚像成因（u &lt; f）三大交互仿真，支持切换保留状态。
+        </p>
+        <div class="tags">
+          <span class="tag">光学实验</span>
+          <span class="tag">照相机模型</span>
+          <span class="tag">投影仪原理</span>
+          <span class="tag">放大镜原理</span>
+        </div>
+        <div class="card-action">
+          <span>进入实验室</span>
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <footer>
+    <p>初中物理虚拟仿真实验平台 · 人教版/统编初中物理探究教学系统</p>
+  </footer>
+</body>
+</html>

@@ -572,13 +572,47 @@
         ctx.restore();
       });
 
-      // 3. 折射光线（实线 + 方向箭头）与反向延长线（虚线）
+      // 3. 先绘制薄凸透镜（放大镜，半透明 + 中心主平面虚线），确保光线单次折射点清晰可见
+      const lensHalfH = 7.4 * coord.scale;
+      const lensRx = Math.max(4.5, 0.48 * coord.scale);
+      ctx.save();
+      const lGrad = ctx.createLinearGradient(lensX - lensRx, axisY, lensX + lensRx, axisY);
+      lGrad.addColorStop(0, 'rgba(186, 230, 253, 0.28)');
+      lGrad.addColorStop(0.5, 'rgba(224, 242, 254, 0.36)');
+      lGrad.addColorStop(1, 'rgba(125, 211, 252, 0.28)');
+      ctx.fillStyle = lGrad;
+      ctx.strokeStyle = '#1e567a';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.ellipse(lensX, axisY, lensRx, lensHalfH, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(30, 86, 122, 0.38)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(lensX, axisY - lensHalfH);
+      ctx.lineTo(lensX, axisY + lensHalfH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#0f4c81';
+      ctx.font = '600 14px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText('放大镜（凸透镜）', lensX, axisY - lensHalfH - 8);
+      ctx.restore();
+
+      // 4. 折射光线（在接触透镜玻璃表面处发生单次折射）与反向延长线（虚线）
       const eyeXCm = 24.0;
       const eyePxX = cmToPxX(eyeXCm);
+      const hitRatio = Math.min(1, Math.abs(objTipY - axisY) / lensHalfH);
+      const ray1HitX = lensX - lensRx * Math.sqrt(1 - hitRatio * hitRatio);
 
-      // 光线 1：平行主光轴入射 -> 折射后过右焦点 F -> 射向人眼
-      const ray1EndYCm = state.objectHeight * (1 - eyeXCm / state.f);
-      const ray1EndPxY = cmToPxY(ray1EndYCm);
+      // 光线 1：平行主光轴入射 -> 接触玻璃处折射后发散射向人眼（反向延长过虚像顶端）
+      const r1Slope = (objTipY - vImgTipY) / (ray1HitX - vImgX);
+      const ray1EndPxY = objTipY + r1Slope * (eyePxX - ray1HitX);
 
       // 光线 2：过光心 O -> 方向不变 -> 射向人眼
       const ray2EndYCm = -(state.objectHeight / state.u) * eyeXCm;
@@ -588,7 +622,7 @@
       ctx.save();
       ctx.fillStyle = 'rgba(124, 58, 237, 0.08)';
       ctx.beginPath();
-      ctx.moveTo(lensX, objTipY);
+      ctx.moveTo(ray1HitX, objTipY);
       ctx.lineTo(eyePxX, ray1EndPxY);
       ctx.lineTo(eyePxX, ray2EndPxY);
       ctx.lineTo(lensX, axisY);
@@ -596,15 +630,15 @@
       ctx.fill();
       ctx.restore();
 
-      // 3.2 反向延长线（从透镜处向左侧虚拟汇聚点延伸）
+      // 3.2 反向延长线（从接触玻璃折射点向左侧虚拟汇聚点延伸）
       if (state.showExtensions) {
-        drawRayWithArrow(ctx, lensX, objTipY, vImgX, vImgTipY, '#d97706', 0.5, true);
+        drawRayWithArrow(ctx, ray1HitX, objTipY, vImgX, vImgTipY, '#d97706', 0.5, true);
         drawRayWithArrow(ctx, objX, objTipY, vImgX, vImgTipY, '#0284c7', 0.5, true);
       }
 
       // 3.3 实际入射光线与发散折射光线（带传播方向箭头）
-      drawRayWithArrow(ctx, objX, objTipY, lensX, objTipY, '#d97706', 0.55, false);
-      drawRayWithArrow(ctx, lensX, objTipY, eyePxX, ray1EndPxY, '#d97706', 0.52, false);
+      drawRayWithArrow(ctx, objX, objTipY, ray1HitX, objTipY, '#d97706', 0.55, false);
+      drawRayWithArrow(ctx, ray1HitX, objTipY, eyePxX, ray1EndPxY, '#d97706', 0.52, false);
 
       drawRayWithArrow(ctx, objX, objTipY, lensX, axisY, '#0284c7', 0.55, false);
       drawRayWithArrow(ctx, lensX, axisY, eyePxX, ray2EndPxY, '#0284c7', 0.52, false);
@@ -637,29 +671,6 @@
         ctx.fillText('光屏上无像（虚像不能承接）', testScrX, axisY - scrHalfH - 8);
         ctx.restore();
       }
-
-      // 6. 绘制凸透镜（放大镜）
-      const lensHalfH = 7.4 * coord.scale;
-      const lensRx = Math.max(7.5, 0.9 * coord.scale);
-      ctx.save();
-      const lGrad = ctx.createLinearGradient(lensX - lensRx, axisY, lensX + lensRx, axisY);
-      lGrad.addColorStop(0, '#bae6fd');
-      lGrad.addColorStop(0.5, '#e0f2fe');
-      lGrad.addColorStop(1, '#7dd3fc');
-      ctx.fillStyle = lGrad;
-      ctx.strokeStyle = '#1e567a';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.ellipse(lensX, axisY, lensRx, lensHalfH, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#0f4c81';
-      ctx.font = '600 14px "Noto Sans SC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText('放大镜（凸透镜）', lensX, axisY - lensHalfH - 8);
-      ctx.restore();
 
       // 7. 绘制被观察的实物（支持左右拖动）
       if (state.dragging || state.hoverObject) {

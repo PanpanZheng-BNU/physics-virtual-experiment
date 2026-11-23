@@ -143,15 +143,15 @@
         <div class="grid grid-cols-2 sm:grid-cols-4 border-t border-slate-200 bg-slate-50/70 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 text-center">
           <div class="p-2.5">
             <div class="text-xs text-slate-500">镜头焦距 (f)</div>
-            <div class="text-base font-bold text-slate-800"><span id="valFocal">10.0</span> cm</div>
+            <div class="text-base font-bold text-slate-800"><span id="valFocal">8.0</span> cm</div>
           </div>
           <div class="p-2.5">
-            <div class="text-xs text-slate-500">物距 (f &lt; u &lt; 2f)</div>
-            <div class="text-base font-bold text-sky-700"><span id="valU">15.0</span> cm</div>
+            <div class="text-xs text-slate-500">物距 (u)</div>
+            <div class="text-base font-bold text-sky-700"><span id="valU">12.0</span> cm</div>
           </div>
           <div class="p-2.5">
             <div class="text-xs text-slate-500">总像距 (v = v₁ + v₂)</div>
-            <div class="text-base font-bold text-emerald-700"><span id="valV">30.0</span> cm</div>
+            <div class="text-base font-bold text-emerald-700"><span id="valV">24.0</span> cm</div>
           </div>
           <div class="p-2.5">
             <div class="text-xs text-slate-500">凸透镜成像性质</div>
@@ -224,16 +224,28 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <!-- 滑块 1：调节物距 u -->
         <div class="space-y-2">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <label for="sliderU" class="text-sm font-semibold text-sky-900 flex items-center gap-2">
               <span class="w-3 h-3 rounded-sm bg-sky-700 inline-block"></span>
-              物距 u（f &lt; u &lt; 2f）
+              物距 u（拖动凸透镜探究成像规律）
             </label>
-            <span class="text-sm font-bold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-lg border border-sky-200">
-              u = <span id="labelU">15.0</span> cm
-            </span>
+            <div class="flex items-center gap-1.5">
+              <span id="uZoneBadge" class="text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200">
+                f &lt; u &lt; 2f
+              </span>
+              <span class="text-sm font-bold text-sky-700 bg-sky-50 px-2.5 py-0.5 rounded-lg border border-sky-200">
+                u = <span id="labelU">12.0</span> cm
+              </span>
+            </div>
           </div>
-          <input type="range" id="sliderU" min="12.5" max="18.5" step="0.2" value="15.0" class="w-full" />
+          <input type="range" id="sliderU" min="6.0" max="21.0" step="0.2" value="12.0" class="w-full" />
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>6 cm (u&lt;f)</span>
+            <span>8 cm (F)</span>
+            <span>12 cm (f&lt;u&lt;2f)</span>
+            <span>16 cm (2F)</span>
+            <span>21 cm (u&gt;2f)</span>
+          </div>
         </div>
 
         <!-- 滑块 2：调节屏幕位置（改变总像距 v = v1 + v2） -->
@@ -244,42 +256,115 @@
               总像距 v（v = v₁ + v₂）
             </label>
             <span class="text-sm font-bold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200">
-              v = <span id="labelV">30.0</span> cm
+              v = <span id="labelV">24.0</span> cm
             </span>
           </div>
-          <input type="range" id="sliderV2" min="10.0" max="46.0" step="0.2" value="23.0" class="w-full screen-slider" />
+          <input type="range" id="sliderV2" min="4.0" max="44.0" step="0.2" value="12.0" class="w-full screen-slider" />
+          <div class="flex justify-between text-[11px] text-slate-400">
+            <span>屏幕拉近 (v₂ = 4 cm)</span>
+            <span>24 cm</span>
+            <span>屏幕拉远 (v₂ = 44 cm)</span>
+          </div>
         </div>
       </div>
 
       <!-- 课堂探究情景按钮 -->
       <div class="mt-4 pt-4 border-t border-slate-100 flex flex-wrap items-center gap-2">
         <span class="text-xs font-semibold text-slate-500 mr-1">快捷演示：</span>
-        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="15.0" data-v2="23.0" data-inverted="true" data-mirror="true">
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="12.0" data-v2="12.0" data-inverted="true" data-mirror="true">
           ① 倒放（屏幕正立）
         </button>
-        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="15.0" data-v2="23.0" data-inverted="false" data-mirror="true">
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="12.0" data-v2="12.0" data-inverted="false" data-mirror="true">
           ② 正放（屏幕倒立）
         </button>
-        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="13.0" data-v2="35.3" data-inverted="true" data-mirror="true">
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="10.0" data-v2="26.0" data-inverted="true" data-mirror="true">
           ③ 物近像远像变大
         </button>
-        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="15.0" data-v2="23.0" data-inverted="true" data-mirror="false">
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="12.0" data-v2="12.0" data-inverted="true" data-mirror="false">
           ④ 去掉平面镜
         </button>
       </div>
     </div>
 
-    <!-- 底部极简规律总结 -->
-    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm px-5 py-4 mb-4">
-      <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-sm text-slate-700">
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-          <span class="font-bold text-amber-800">① 正放与倒放：</span>人面向屏幕，投影片<strong>顶朝人</strong>为倒放（屏幕正立），<strong>顶朝屏幕</strong>为正放（屏幕倒立）。
+    <!-- 底部：实验探究记录与规律归纳 -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-4">
+      <!-- 左侧：物距探究记录表 (占 7 列) -->
+      <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+        <div class="flex items-center justify-between flex-wrap gap-2">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center text-sm font-bold">1</span>
+            实验探究：不同物距下的屏幕成像情况
+          </h2>
+          <span id="recordProgress" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">已探究 0 / 4 个区间</span>
         </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-          <span class="font-bold text-sky-800">② 透镜与平面镜：</span>凸透镜（<code class="bg-white px-1 rounded border">f &lt; u &lt; 2f</code>）成倒立放大实像；平面镜只<strong>改变光路方向</strong>。
+        <p class="text-xs text-slate-500">上下拖动凸透镜（或调节物距滑块）并移动屏幕使其清晰合焦，系统会自动记录各物距区间的成像大小：</p>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-200 text-slate-500 bg-slate-50/80">
+                <th class="py-2 px-3 rounded-tl-lg">物距范围 (f = 8 cm)</th>
+                <th class="py-2 px-3">屏幕成像情况</th>
+                <th class="py-2 px-3 text-right rounded-tr-lg">探究状态</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr id="row-gt2f" class="transition-colors">
+                <td class="py-2.5 px-3 font-semibold text-slate-700">u &gt; 2f（u &gt; 16 cm）</td>
+                <td id="res-gt2f" class="py-2.5 px-3 text-slate-400">待调焦观察…</td>
+                <td class="py-2.5 px-3 text-right"><span id="badge-gt2f" class="inline-block px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500">未记录</span></td>
+              </tr>
+              <tr id="row-eq2f" class="transition-colors">
+                <td class="py-2.5 px-3 font-semibold text-slate-700">u = 2f（u = 16.0 cm）</td>
+                <td id="res-eq2f" class="py-2.5 px-3 text-slate-400">待调焦观察…</td>
+                <td class="py-2.5 px-3 text-right"><span id="badge-eq2f" class="inline-block px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500">未记录</span></td>
+              </tr>
+              <tr id="row-between" class="transition-colors">
+                <td class="py-2.5 px-3 font-semibold text-slate-700">f &lt; u &lt; 2f（8 ~ 16 cm）</td>
+                <td id="res-between" class="py-2.5 px-3 text-slate-400">待调焦观察…</td>
+                <td class="py-2.5 px-3 text-right"><span id="badge-between" class="inline-block px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500">未记录</span></td>
+              </tr>
+              <tr id="row-lteF" class="transition-colors">
+                <td class="py-2.5 px-3 font-semibold text-slate-700">u ≤ f（u ≤ 8 cm）</td>
+                <td id="res-lteF" class="py-2.5 px-3 text-slate-400">待调焦观察…</td>
+                <td class="py-2.5 px-3 text-right"><span id="badge-lteF" class="inline-block px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500">未记录</span></td>
+              </tr>
+            </tbody>
+          </table>
         </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
-          <span class="font-bold text-emerald-800">③ 画面变大：</span><strong>物近像远像变大</strong>（凸透镜下移、屏幕右移）。
+      </div>
+
+      <!-- 右侧：学生归纳结论互动区 + 核心提示 (占 5 列) -->
+      <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm p-5 flex flex-col justify-between gap-4">
+        <div class="space-y-3">
+          <h2 class="text-base font-bold text-slate-800 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-sm font-bold">2</span>
+            归纳总结：投影仪如何成放大的像？
+          </h2>
+          <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+            根据你的实验观察，要使投影片在屏幕上成<strong class="text-emerald-700">放大的实像</strong>，物距 <code class="bg-slate-100 px-1 rounded">u</code> 应该控制在什么范围？
+          </p>
+          <div class="grid grid-cols-2 gap-2" id="conclusionOptions">
+            <button data-choice="ltF" class="conclusion-btn px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-xs sm:text-sm font-medium text-slate-700 transition text-left">
+              A. u &lt; f（一倍焦距以内）
+            </button>
+            <button data-choice="between" class="conclusion-btn px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-xs sm:text-sm font-medium text-slate-700 transition text-left">
+              B. f &lt; u &lt; 2f（f 和 2f 之间）
+            </button>
+            <button data-choice="eq2f" class="conclusion-btn px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-xs sm:text-sm font-medium text-slate-700 transition text-left">
+              C. u = 2f（二倍焦距处）
+            </button>
+            <button data-choice="gt2f" class="conclusion-btn px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-xs sm:text-sm font-medium text-slate-700 transition text-left">
+              D. u &gt; 2f（二倍焦距以外）
+            </button>
+          </div>
+          <div id="conclusionFeedback" class="hidden text-xs sm:text-sm p-3 rounded-xl border leading-relaxed"></div>
+        </div>
+
+        <div class="grid grid-cols-1 gap-2 pt-3 border-t border-slate-100 text-xs text-slate-600">
+          <div><span class="font-bold text-amber-800">• 正放与倒放：</span>投影片<strong>顶朝人</strong>为倒放（屏幕正立），<strong>顶朝屏幕</strong>为正放（屏幕倒立）。</div>
+          <div><span class="font-bold text-sky-800">• 平面镜作用：</span>只<strong>改变光路方向</strong>，不改变像的大小与性质。</div>
+          <div><span class="font-bold text-emerald-800">• 画面变大：</span>在 <code class="bg-slate-100 px-1 rounded">f &lt; u &lt; 2f</code> 内，<strong>物近像远像变大</strong>。</div>
         </div>
       </div>
     </div>
@@ -310,10 +395,10 @@
     }
 
     const state = {
-      f: 10.0,               // 凸透镜焦距 (cm)
-      u: 15.0,               // 物距：投影片到凸透镜的距离 (cm)，满足 f < u < 2f
-      mirrorY: 22.0,         // 45° 平面镜中心距投影片的竖直高度 (cm)
-      v2: 23.0,              // 平面镜中心到屏幕的水平距离 (cm)
+      f: 8.0,                // 凸透镜焦距 (cm)
+      u: 12.0,               // 物距：投影片到凸透镜的距离 (cm)，可调范围 [6.0, 21.0]
+      mirrorY: 24.0,         // 45° 平面镜中心距投影片的竖直高度 (cm)
+      v2: 12.0,              // 平面镜中心到屏幕的水平距离 (cm)
       slideHalfSize: 1.5,    // 投影片图案半宽/半高 (cm)
       slideType: 'letterF',  // 投影片图案: 'letterF' | 'arrow' | 'house'
       slideInverted: true,   // true = 倒放（顶朝人），false = 正放（顶朝屏幕）
@@ -323,7 +408,14 @@
       dragOffsetCm: 0,
       hoverTarget: null,
       animatingFocus: false,
-      targetV2: 23.0
+      targetV2: 12.0,
+      recordedZones: {
+        gt2f: false,
+        eq2f: false,
+        between: false,
+        lteF: false
+      },
+      selectedConclusion: null
     };
 
     const projectorCanvas = document.getElementById('projectorCanvas');
@@ -348,8 +440,9 @@
       const { u, f, mirrorY, v2, slideHalfSize, slideInverted } = state;
       const v1 = mirrorY - u;
       const vTotal = v1 + v2;
-      const vIdeal = (u * f) / (u - f);
-      const magnification = vIdeal / u;
+      const hasRealImage = u > f + 0.05;
+      const vIdeal = hasRealImage ? (u * f) / (u - f) : null;
+      const magnification = hasRealImage ? vIdeal / u : null;
 
       // 投影片顶部相对主光轴的水平坐标：倒放时顶朝人（左侧 -），正放时顶朝屏幕（右侧 +）
       const tipX = slideInverted ? -slideHalfSize : slideHalfSize;
@@ -368,16 +461,16 @@
       const hCenterOnScreen = (h1OnScreen + h2OnScreen) / 2;
       const blurRadiusCm = Math.abs(h1OnScreen - h2OnScreen) / 2;
 
-      const deltaV = Math.abs(vTotal - vIdeal);
-      const isFocused = deltaV <= 0.45;
-      const sharpness = Math.max(
-        0,
-        Math.min(100, Math.round(100 * Math.exp(-Math.pow(deltaV / 4.5, 2))))
-      );
+      const deltaV = hasRealImage ? Math.abs(vTotal - vIdeal) : Infinity;
+      const isFocused = hasRealImage && deltaV <= 0.45;
+      const sharpness = hasRealImage
+        ? Math.max(0, Math.min(100, Math.round(100 * Math.exp(-Math.pow(deltaV / 4.5, 2)))))
+        : 0;
 
       return {
         v1,
         vTotal,
+        hasRealImage,
         vIdeal,
         magnification,
         tipX,
@@ -755,7 +848,7 @@
       ctx.font = '600 11px "Inter", sans-serif';
       ctx.textAlign = 'left';
       ctx.textBaseline = 'middle';
-      [-state.f, state.f, 2 * state.f].forEach((offsetCm) => {
+      [-2 * state.f, -state.f, state.f, 2 * state.f].forEach((offsetCm) => {
         const fy = cmToPxY(state.u + offsetCm);
         if (fy < 14 || fy > slideY + 24) return;
         ctx.fillStyle = '#0284c7';
@@ -848,13 +941,54 @@
       ctx.fillText('屏幕', screenX, mirrorCenterY - screenHalfH - 8);
       ctx.restore();
 
-      // 7. 绘制完整光路与方向箭头
+      // 7. 先绘制可上下拖动的薄凸透镜（水平双凸透镜，半透明 + 主平面虚线），确保光线单次折射点清晰可见
+      const lensHalfW = 4.2 * coord.scale;
+      const lensRy = Math.max(4.5, 0.42 * coord.scale);
+      const isLensActive = state.dragging === 'lens' || state.hoverTarget === 'lens';
+      ctx.save();
+      if (isLensActive) {
+        ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
+        ctx.beginPath();
+        ctx.roundRect(axisX - lensHalfW - 8, lensY - lensRy - 7, (lensHalfW + 8) * 2, (lensRy + 7) * 2, 10);
+        ctx.fill();
+      }
+      const lGrad = ctx.createLinearGradient(axisX, lensY - lensRy, axisX, lensY + lensRy);
+      lGrad.addColorStop(0, 'rgba(186, 230, 253, 0.28)');
+      lGrad.addColorStop(0.5, 'rgba(224, 242, 254, 0.36)');
+      lGrad.addColorStop(1, 'rgba(125, 211, 252, 0.28)');
+      ctx.fillStyle = lGrad;
+      ctx.strokeStyle = isLensActive ? '#0284c7' : '#1e567a';
+      ctx.lineWidth = isLensActive ? 2.4 : 2.0;
+      ctx.beginPath();
+      ctx.ellipse(axisX, lensY, lensHalfW, lensRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(30, 86, 122, 0.38)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(axisX - lensHalfW, lensY);
+      ctx.lineTo(axisX + lensHalfW, lensY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = '#0f4c81';
+      ctx.font = '600 13px "Noto Sans SC", sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('凸透镜', axisX + lensHalfW + 10, lensY);
+      ctx.restore();
+
+      // 8. 绘制完整光路与方向箭头（光线 1 在接触凸透镜下表面玻璃处发生单次折射）
       if (state.showRays) {
         const lensHit1X = cmToPxX(optics.tipX);
         const lensHit2X = axisX;
+        const hitRatio = Math.min(1, Math.abs(lensHit1X - axisX) / lensHalfW);
+        const ray1HitY = lensY + lensRy * Math.sqrt(1 - hitRatio * hitRatio);
 
-        // 7.1 入射光线（投影片 -> 凸透镜）
-        drawRayWithArrow(ctx, slideTipPxX, slideY, lensHit1X, lensY, '#d97706', 0.55, false);
+        // 8.1 入射光线（投影片 -> 凸透镜玻璃表面 / 光心）
+        drawRayWithArrow(ctx, slideTipPxX, slideY, lensHit1X, ray1HitY, '#d97706', 0.55, false);
         drawRayWithArrow(ctx, slideTipPxX, slideY, lensHit2X, lensY, '#0284c7', 0.55, false);
 
         if (state.hasMirror) {
@@ -863,8 +997,8 @@
           const m2PxX = cmToPxX(optics.m2X);
           const m2PxY = cmToPxY(optics.m2Y);
 
-          // 7.2 折射光线（凸透镜 -> 45° 平面镜）
-          drawRayWithArrow(ctx, lensHit1X, lensY, m1PxX, m1PxY, '#d97706', 0.55, false);
+          // 8.2 折射光线（接触玻璃表面处单次折射 -> 45° 平面镜）
+          drawRayWithArrow(ctx, lensHit1X, ray1HitY, m1PxX, m1PxY, '#d97706', 0.55, false);
           drawRayWithArrow(ctx, lensHit2X, lensY, m2PxX, m2PxY, '#0284c7', 0.55, false);
 
           // 7.3 反射光线（45° 平面镜 -> 屏幕）
@@ -887,17 +1021,26 @@
           drawRayWithArrow(ctx, m2PxX, m2PxY, screenX, scr2Y, '#0284c7', 0.45, false);
 
           // 7.4 在屏幕上绘制汇聚的放大像矢量，并标注“顶”
-          const imgTipY = cmToPxY(state.mirrorY + optics.hCenterOnScreen);
-          ctx.save();
-          if (!optics.isFocused) {
-            ctx.globalAlpha = 0.45;
+          if (optics.hasRealImage) {
+            const imgTipY = cmToPxY(state.mirrorY + optics.hCenterOnScreen);
+            ctx.save();
+            if (!optics.isFocused) {
+              ctx.globalAlpha = 0.45;
+            }
+            drawRayWithArrow(ctx, screenX - 5, mirrorCenterY, screenX - 5, imgTipY, '#dc2626', 0.88, false);
+            ctx.fillStyle = '#dc2626';
+            ctx.font = '700 11px "Noto Sans SC", sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('顶', screenX - 10, imgTipY);
+            ctx.restore();
+          } else {
+            ctx.save();
+            ctx.fillStyle = '#b45309';
+            ctx.font = '600 11px "Noto Sans SC", sans-serif';
+            ctx.textAlign = 'right';
+            ctx.fillText('光线发散，不成实像', screenX - 10, mirrorCenterY - 12);
+            ctx.restore();
           }
-          drawRayWithArrow(ctx, screenX - 5, mirrorCenterY, screenX - 5, imgTipY, '#dc2626', 0.88, false);
-          ctx.fillStyle = '#dc2626';
-          ctx.font = '700 11px "Noto Sans SC", sans-serif';
-          ctx.textAlign = 'right';
-          ctx.fillText('顶', screenX - 10, imgTipY);
-          ctx.restore();
         } else {
           // 去掉平面镜时：光线穿过凸透镜后继续向天花板直射
           const topY = 12;
@@ -907,7 +1050,7 @@
           const tTop2 = (pxToCmY(topY) - state.u) / state.u;
           const topX2 = cmToPxX(-tTop2 * optics.tipX);
 
-          drawRayWithArrow(ctx, lensHit1X, lensY, topX1, topY, '#d97706', 0.45, false);
+          drawRayWithArrow(ctx, lensHit1X, ray1HitY, topX1, topY, '#d97706', 0.45, false);
           drawRayWithArrow(ctx, lensHit2X, lensY, topX2, topY, '#0284c7', 0.45, false);
 
           ctx.save();
@@ -918,36 +1061,6 @@
           ctx.restore();
         }
       }
-
-      // 8. 绘制可上下拖动的凸透镜（水平双凸透镜）
-      const lensHalfW = 4.2 * coord.scale;
-      const lensRy = Math.max(6.5, 0.72 * coord.scale);
-      const isLensActive = state.dragging === 'lens' || state.hoverTarget === 'lens';
-      ctx.save();
-      if (isLensActive) {
-        ctx.fillStyle = 'rgba(14, 165, 233, 0.14)';
-        ctx.beginPath();
-        ctx.roundRect(axisX - lensHalfW - 8, lensY - lensRy - 7, (lensHalfW + 8) * 2, (lensRy + 7) * 2, 10);
-        ctx.fill();
-      }
-      const lGrad = ctx.createLinearGradient(axisX, lensY - lensRy, axisX, lensY + lensRy);
-      lGrad.addColorStop(0, '#bae6fd');
-      lGrad.addColorStop(0.5, '#e0f2fe');
-      lGrad.addColorStop(1, '#7dd3fc');
-      ctx.fillStyle = lGrad;
-      ctx.strokeStyle = isLensActive ? '#0284c7' : '#1e567a';
-      ctx.lineWidth = isLensActive ? 2.6 : 2.1;
-      ctx.beginPath();
-      ctx.ellipse(axisX, lensY, lensHalfW, lensRy, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      ctx.fillStyle = '#0f4c81';
-      ctx.font = '600 13px "Noto Sans SC", sans-serif';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('凸透镜', axisX + lensHalfW + 10, lensY);
-      ctx.restore();
 
       // 9. 绘制尺寸标注：物距 u（左侧竖直）与 像距分段 v1, v2
       const dimLeftX = axisX - 5.8 * coord.scale;
@@ -1045,23 +1158,137 @@
       ctx.fillStyle = lightGlow;
       ctx.fillRect(pad, pad, scrW, scrH);
 
-      // 2. 绘制投影图案（根据失焦程度添加高斯模糊）
+      // 2. 绘制投影图案（根据失焦程度添加高斯模糊；u <= f 时不成实像）
+      if (!optics.hasRealImage) {
+        ctx.fillStyle = '#b45309';
+        ctx.font = '600 12px "Noto Sans SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('物距 u ≤ f：光线发散', w / 2, h / 2 - 10);
+        ctx.fillStyle = '#64748b';
+        ctx.font = '500 11px "Noto Sans SC", sans-serif';
+        ctx.fillText('无法在屏幕上成实像', w / 2, h / 2 + 12);
+        ctx.restore();
+        return;
+      }
+
       // 当投影片倒放 (slideInverted = true) 时，屏幕上得到正立像 (orientation = +1)
       const orientation = state.slideInverted ? 1 : -1;
       const baseHalfPx = 18;
       const currentMag = Math.abs(optics.hCenterOnScreen) / state.slideHalfSize;
       const patternHalfPx = baseHalfPx * currentMag;
-      const blurPx = Math.min(16, optics.blurRadiusCm * 2.2);
+      const defocusRatio = Math.max(0, 1 - optics.sharpness / 100);
+      const blurRadius = optics.isFocused
+        ? 0
+        : Math.min(26, Math.max(2.5, defocusRatio * 22 + optics.blurRadiusCm * 10));
 
       ctx.save();
-      if (blurPx > 0.35 && 'filter' in ctx) {
-        ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+      if (blurRadius <= 0.4) {
+        ctx.globalAlpha = 1;
+        drawPattern(ctx, cx, cy, patternHalfPx, state.slideType, orientation, '#1d4ed8');
+      } else {
+        // 使用同心圆弥散斑多点采样（全浏览器兼容）并叠加高斯模糊（若支持）
+        if ('filter' in ctx) {
+          ctx.filter = `blur(${(blurRadius * 0.6).toFixed(1)}px)`;
+        }
+        const rings = [
+          { r: 0, count: 1 },
+          { r: blurRadius * 0.35, count: 6 },
+          { r: blurRadius * 0.70, count: 10 },
+          { r: blurRadius * 1.00, count: 14 }
+        ];
+        ctx.globalAlpha = Math.max(0.035, 0.085 - defocusRatio * 0.04);
+        for (let ri = 0; ri < rings.length; ri++) {
+          const ring = rings[ri];
+          for (let i = 0; i < ring.count; i++) {
+            const angle = (Math.PI * 2 * i) / ring.count + ri * 0.35;
+            const ox = ring.r * Math.cos(angle);
+            const oy = ring.r * Math.sin(angle);
+            drawPattern(ctx, cx + ox, cy + oy, patternHalfPx, state.slideType, orientation, '#1d4ed8');
+          }
+        }
       }
-      ctx.globalAlpha = Math.max(0.42, 0.42 + 0.58 * (optics.sharpness / 100));
-      drawPattern(ctx, cx, cy, patternHalfPx, state.slideType, orientation, '#1d4ed8');
       ctx.restore();
 
       ctx.restore();
+    }
+
+    function getZoneInfo(u, f) {
+      if (u <= f + 0.05) {
+        return {
+          key: 'lteF',
+          badge: u < f - 0.05 ? 'u < f' : 'u = f',
+          badgeClass: 'text-xs font-semibold px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200'
+        };
+      }
+      if (Math.abs(u - 2 * f) <= 0.25) {
+        return {
+          key: 'eq2f',
+          badge: 'u = 2f',
+          badgeClass: 'text-xs font-semibold px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200'
+        };
+      }
+      if (u < 2 * f) {
+        return {
+          key: 'between',
+          badge: 'f < u < 2f',
+          badgeClass: 'text-xs font-semibold px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200'
+        };
+      }
+      return {
+        key: 'gt2f',
+        badge: 'u > 2f',
+        badgeClass: 'text-xs font-semibold px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200'
+      };
+    }
+
+    function updateInquiryRecords(optics, zone) {
+      if (state.hasMirror) {
+        if (zone.key === 'lteF') {
+          state.recordedZones.lteF = true;
+        } else if (optics.isFocused) {
+          state.recordedZones[zone.key] = true;
+        }
+      }
+
+      const config = {
+        gt2f: { text: '倒立、缩小实像（像比物小）', activeBg: 'bg-sky-50/70' },
+        eq2f: { text: '倒立、等大实像（像与物等大）', activeBg: 'bg-amber-50/70' },
+        between: { text: '倒立、放大实像 ✓（适合投影）', activeBg: 'bg-emerald-50/70' },
+        lteF: { text: '无法在屏幕上成实像（光线发散）', activeBg: 'bg-rose-50/60' }
+      };
+
+      let count = 0;
+      Object.keys(config).forEach((key) => {
+        const recorded = state.recordedZones[key];
+        if (recorded) count += 1;
+
+        const row = document.getElementById(`row-${key}`);
+        const res = document.getElementById(`res-${key}`);
+        const badge = document.getElementById(`badge-${key}`);
+        const isCurrent = zone.key === key;
+
+        row.className = isCurrent ? `${config[key].activeBg} transition-colors` : 'transition-colors';
+        if (recorded) {
+          res.textContent = config[key].text;
+          res.className = key === 'between'
+            ? 'py-2.5 px-3 font-semibold text-emerald-700'
+            : 'py-2.5 px-3 font-medium text-slate-700';
+          badge.textContent = '✓ 已记录';
+          badge.className = 'inline-block px-2 py-0.5 rounded-full text-xs bg-emerald-100 text-emerald-800 font-semibold';
+        } else {
+          res.textContent = isCurrent && state.hasMirror ? '请移动屏幕合焦以记录…' : '待调焦观察…';
+          res.className = isCurrent ? 'py-2.5 px-3 text-amber-600 font-medium' : 'py-2.5 px-3 text-slate-400';
+          badge.textContent = '未记录';
+          badge.className = 'inline-block px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-500';
+        }
+      });
+
+      const progressEl = document.getElementById('recordProgress');
+      progressEl.textContent = `已探究 ${count} / 4 个区间`;
+      progressEl.className = count === 4
+        ? 'text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800'
+        : 'text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600';
     }
 
     /**
@@ -1069,16 +1296,31 @@
      */
     function updateUI() {
       const optics = calculateProjectorOptics();
+      const zone = getZoneInfo(state.u, state.f);
 
       document.getElementById('sliderU').value = state.u;
       document.getElementById('sliderV2').value = state.v2;
       document.getElementById('labelU').textContent = state.u.toFixed(1);
       document.getElementById('labelV').textContent = optics.vTotal.toFixed(1);
 
+      const zoneBadge = document.getElementById('uZoneBadge');
+      zoneBadge.textContent = zone.badge;
+      zoneBadge.className = zone.badgeClass;
+
       document.getElementById('valFocal').textContent = state.f.toFixed(1);
       document.getElementById('valU').textContent = state.u.toFixed(1);
       document.getElementById('valV').textContent = optics.vTotal.toFixed(1);
-      document.getElementById('valNature').textContent = `倒立、放大实像 (${optics.magnification.toFixed(1)}×)`;
+
+      const valNature = document.getElementById('valNature');
+      if (!optics.hasRealImage) {
+        valNature.textContent = '不成实像（光线发散）';
+      } else if (zone.key === 'eq2f') {
+        valNature.textContent = `倒立、等大实像 (${optics.magnification.toFixed(1)}×)`;
+      } else if (zone.key === 'between') {
+        valNature.textContent = `倒立、放大实像 (${optics.magnification.toFixed(1)}×)`;
+      } else {
+        valNature.textContent = `倒立、缩小实像 (${optics.magnification.toFixed(2)}×)`;
+      }
 
       const flipBtn = document.getElementById('btnFlipSlide');
       const slideDirHint = document.getElementById('slideDirHint');
@@ -1107,6 +1349,13 @@
         sharpnessBar.style.width = '0%';
         badge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm bg-slate-200 text-slate-700 border border-slate-300';
         badge.textContent = '⚠ 已移除平面镜（光线射向天花板）';
+      } else if (!optics.hasRealImage) {
+        sharpnessEl.textContent = '0%';
+        sharpnessEl.className = 'font-semibold text-rose-400';
+        sharpnessBar.style.width = '0%';
+        sharpnessBar.className = 'h-full bg-rose-500 transition-all duration-150';
+        badge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm bg-rose-100 text-rose-800 border border-rose-300';
+        badge.textContent = '⚠ 物距 u ≤ f，无法在屏幕上成实像（请将凸透镜上移）';
       } else {
         sharpnessEl.textContent = `${optics.sharpness}%`;
         sharpnessBar.style.width = `${optics.sharpness}%`;
@@ -1114,7 +1363,8 @@
           sharpnessEl.className = 'font-semibold text-emerald-400';
           sharpnessBar.className = 'h-full bg-emerald-500 transition-all duration-150';
           badge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm bg-emerald-100 text-emerald-800 border border-emerald-300';
-          badge.textContent = `✓ 已合焦：放大 ${optics.magnification.toFixed(1)} 倍实像（清晰）`;
+          const sizeWord = zone.key === 'eq2f' ? '等大' : zone.key === 'between' ? '放大' : '缩小';
+          badge.textContent = `✓ 已合焦：${sizeWord} ${optics.magnification.toFixed(1)} 倍实像（清晰）`;
         } else {
           sharpnessEl.className = 'font-semibold text-amber-400';
           sharpnessBar.className = 'h-full bg-amber-500 transition-all duration-150';
@@ -1123,6 +1373,8 @@
           badge.textContent = `⚠ 画面模糊（${hint}，理论像距 ${optics.vIdeal.toFixed(1)} cm）`;
         }
       }
+
+      updateInquiryRecords(optics, zone);
     }
 
     function renderAll() {
@@ -1187,14 +1439,14 @@
 
       if (state.dragging === 'lens') {
         const newU = pxToCmY(y) - state.dragOffsetCm;
-        state.u = Math.round(Math.max(12.5, Math.min(18.5, newU)) * 5) / 5;
+        state.u = Math.round(Math.max(6.0, Math.min(21.0, newU)) * 5) / 5;
         renderAll();
         return;
       }
 
       if (state.dragging === 'screen') {
         const newV2 = pxToCmX(x) - state.dragOffsetCm;
-        state.v2 = Math.round(Math.max(10.0, Math.min(46.0, newV2)) * 5) / 5;
+        state.v2 = Math.round(Math.max(4.0, Math.min(44.0, newV2)) * 5) / 5;
         renderAll();
         return;
       }
@@ -1256,15 +1508,20 @@
       state.hasMirror = true;
       document.getElementById('toggleMirror').checked = true;
       const optics = calculateProjectorOptics();
+      if (!optics.hasRealImage) {
+        state.animatingFocus = false;
+        renderAll();
+        return;
+      }
       const idealV2 = optics.vIdeal - optics.v1;
-      state.targetV2 = Math.max(10.0, Math.min(46.0, idealV2));
+      state.targetV2 = Math.max(4.0, Math.min(44.0, idealV2));
       state.animatingFocus = true;
     });
 
     document.getElementById('btnReset').addEventListener('click', () => {
       state.animatingFocus = false;
-      state.u = 15.0;
-      state.v2 = 23.0;
+      state.u = 12.0;
+      state.v2 = 12.0;
       state.slideInverted = true;
       state.hasMirror = true;
       state.showRays = true;
@@ -1273,6 +1530,39 @@
       document.getElementById('toggleRays').checked = true;
       updateSlideButtons();
       renderAll();
+    });
+
+    document.querySelectorAll('.conclusion-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const choice = btn.dataset.choice;
+        state.selectedConclusion = choice;
+        const feedback = document.getElementById('conclusionFeedback');
+        document.querySelectorAll('.conclusion-btn').forEach((b) => {
+          const isSelected = b.dataset.choice === choice;
+          if (isSelected && choice === 'between') {
+            b.className = 'conclusion-btn px-3 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-800 text-xs sm:text-sm font-bold transition text-left';
+          } else if (isSelected) {
+            b.className = 'conclusion-btn px-3 py-2 rounded-xl border-2 border-rose-400 bg-rose-50 text-rose-800 text-xs sm:text-sm font-semibold transition text-left';
+          } else {
+            b.className = 'conclusion-btn px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 text-xs sm:text-sm font-medium text-slate-700 transition text-left';
+          }
+        });
+
+        feedback.classList.remove('hidden');
+        if (choice === 'between') {
+          feedback.className = 'text-xs sm:text-sm p-3 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-800 leading-relaxed';
+          feedback.innerHTML = '✓ <strong>归纳正确！</strong>只有当物距在 <strong>f 和 2f 之间（f &lt; u &lt; 2f）</strong>时，凸透镜才能在屏幕上成<strong>倒立、放大的实像</strong>；且物距越靠近焦点 f，像距越远，屏幕上的像就越大！';
+        } else if (choice === 'ltF') {
+          feedback.className = 'text-xs sm:text-sm p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 leading-relaxed';
+          feedback.innerHTML = '✗ 当 <strong>u &lt; f</strong> 时，光线经过凸透镜后是发散的，无法在屏幕上承接实像。再拖动凸透镜试试看吧！';
+        } else if (choice === 'eq2f') {
+          feedback.className = 'text-xs sm:text-sm p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 leading-relaxed';
+          feedback.innerHTML = '✗ 当 <strong>u = 2f</strong> 时，屏幕上成的是<strong>等大</strong>的实像（1.0×），还没有放大哦。试试把凸透镜向下移近一些！';
+        } else {
+          feedback.className = 'text-xs sm:text-sm p-3 rounded-xl border border-rose-200 bg-rose-50 text-rose-800 leading-relaxed';
+          feedback.innerHTML = '✗ 当 <strong>u &gt; 2f</strong> 时，屏幕上成的是<strong>缩小</strong>的实像（这是照相机的原理）。试试把凸透镜向下移到 f 与 2f 之间！';
+        }
+      });
     });
 
     document.querySelectorAll('.preset-btn').forEach((btn) => {

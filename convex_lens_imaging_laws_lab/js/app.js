@@ -283,22 +283,34 @@ function drawObjectOrImageArrow(ctx, xPx, axisYPx, signedHeightPx, color, isVirt
 }
 
 /**
- * 绘制双凸透镜与光心 O
+ * 绘制薄双凸透镜与光心 O（半透明填充 + 主平面虚线，确保单次折射交点清晰可见）
  */
 function drawConvexLens(ctx, lensX, axisY, halfH, rx, labelTop = true) {
+  const thinRx = Math.max(4.0, Math.min(5.5, rx * 0.58));
   ctx.save();
-  const grad = ctx.createLinearGradient(lensX - rx, axisY, lensX + rx, axisY);
-  grad.addColorStop(0, '#bae6fd');
-  grad.addColorStop(0.5, '#e0f2fe');
-  grad.addColorStop(1, '#7dd3fc');
+  const grad = ctx.createLinearGradient(lensX - thinRx, axisY, lensX + thinRx, axisY);
+  grad.addColorStop(0, 'rgba(186, 230, 253, 0.30)');
+  grad.addColorStop(0.5, 'rgba(224, 242, 254, 0.38)');
+  grad.addColorStop(1, 'rgba(125, 211, 252, 0.30)');
   ctx.fillStyle = grad;
   ctx.strokeStyle = '#1e567a';
-  ctx.lineWidth = 2.1;
+  ctx.lineWidth = 2.0;
 
   ctx.beginPath();
-  ctx.ellipse(lensX, axisY, rx, halfH, 0, 0, Math.PI * 2);
+  ctx.ellipse(lensX, axisY, thinRx, halfH, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.stroke();
+
+  // 薄透镜主平面中心虚线（单次折射发生面）
+  ctx.save();
+  ctx.strokeStyle = 'rgba(30, 86, 122, 0.38)';
+  ctx.lineWidth = 1;
+  ctx.setLineDash([3, 3]);
+  ctx.beginPath();
+  ctx.moveTo(lensX, axisY - halfH);
+  ctx.lineTo(lensX, axisY + halfH);
+  ctx.stroke();
+  ctx.restore();
 
   // 光心 O
   ctx.fillStyle = '#0f172a';
@@ -401,54 +413,62 @@ function renderMainBench() {
     ctx.restore();
   });
 
-  // 4. 绘制两条经典特征光线（含 propagation 方向箭头）
+  // 4. 先绘制薄凸透镜，再绘制光线，使光线在接触透镜玻璃表面的瞬间发生单次折射
+  const lensHalfH = 6.2 * coord.scale;
+  const lensRx = Math.max(7, 0.85 * coord.scale);
+  const thinRx = Math.max(4.0, Math.min(5.5, lensRx * 0.58));
+  drawConvexLens(ctx, lensX, axisY, lensHalfH, lensRx, true);
+
+  // 5. 绘制两条经典特征光线（含 propagation 方向箭头）
   const objX = cmToPxX(-state.u);
   const objH = state.objectHeight * coord.scale;
   const objTipY = axisY - objH;
+
+  // 光线 1 接触凸透镜左侧玻璃表面的交点
+  const hitRatio = Math.min(1, Math.abs(objTipY - axisY) / lensHalfH);
+  const ray1HitX = lensX - thinRx * Math.sqrt(1 - hitRatio * hitRatio);
 
   const rightBoundCm = coord.maxXCm - 1.5;
   const leftBoundCm = coord.minXCm + 1.5;
 
   if (state.showRays) {
-    // 入射光线：物体顶端 -> 凸透镜
-    drawRayWithArrow(ctx, objX, objTipY, lensX, objTipY, '#d97706', 0.55, false);
+    // 入射光线：物体顶端 -> 凸透镜玻璃表面 / 光心
+    drawRayWithArrow(ctx, objX, objTipY, ray1HitX, objTipY, '#d97706', 0.55, false);
     drawRayWithArrow(ctx, objX, objTipY, lensX, axisY, '#0284c7', 0.55, false);
 
     if (optics.isNoImage) {
-      // u = f：折射光线平行射出
-      const endXCm = rightBoundCm;
-      const r1EndY = cmToPxY(state.objectHeight * (1 - endXCm / f));
-      const r2EndY = cmToPxY(-(state.objectHeight / state.u) * endXCm);
-      drawRayWithArrow(ctx, lensX, objTipY, cmToPxX(endXCm), r1EndY, '#d97706', 0.45, false);
-      drawRayWithArrow(ctx, lensX, axisY, cmToPxX(endXCm), r2EndY, '#0284c7', 0.45, false);
+      // u = f：折射光线从接触点平行射出
+      const endPxX = cmToPxX(rightBoundCm);
+      const slope2 = (axisY - objTipY) / (lensX - objX);
+      const r1EndY = objTipY + slope2 * (endPxX - ray1HitX);
+      const r2EndY = cmToPxY(-(state.objectHeight / state.u) * rightBoundCm);
+      drawRayWithArrow(ctx, ray1HitX, objTipY, endPxX, r1EndY, '#d97706', 0.45, false);
+      drawRayWithArrow(ctx, lensX, axisY, endPxX, r2EndY, '#0284c7', 0.45, false);
     } else if (optics.isReal) {
-      // 实像 (u > f)：折射光线在右侧汇聚
-      const vClampedCm = Math.min(rightBoundCm, optics.vSigned);
-      const r1EndY = cmToPxY(state.objectHeight * (1 - vClampedCm / f));
-      const r2EndY = cmToPxY(-(state.objectHeight / state.u) * vClampedCm);
-      const endPxX = cmToPxX(vClampedCm);
-
-      // 若汇聚点在画布内，光线再略微向前延伸一点体现穿过像点
+      // 实像 (u > f)：折射光线从接触点出发，在右侧像点汇聚
+      const vPxX = cmToPxX(optics.vSigned);
+      const imgTipPxY = cmToPxY(optics.imageHeight);
       const extCm = Math.min(rightBoundCm, optics.vSigned + 3.5);
-      const r1ExtY = cmToPxY(state.objectHeight * (1 - extCm / f));
-      const r2ExtY = cmToPxY(-(state.objectHeight / state.u) * extCm);
       const extPxX = cmToPxX(extCm);
+      const r1Slope = (imgTipPxY - objTipY) / (vPxX - ray1HitX);
+      const r1ExtY = objTipY + r1Slope * (extPxX - ray1HitX);
+      const r2ExtY = cmToPxY(-(state.objectHeight / state.u) * extCm);
 
-      drawRayWithArrow(ctx, lensX, objTipY, extPxX, r1ExtY, '#d97706', 0.48, false);
+      drawRayWithArrow(ctx, ray1HitX, objTipY, extPxX, r1ExtY, '#d97706', 0.48, false);
       drawRayWithArrow(ctx, lensX, axisY, extPxX, r2ExtY, '#0284c7', 0.48, false);
 
       // 实像箭头（若汇聚点在画布内则直接绘制）
       if (optics.vSigned <= rightBoundCm) {
         const imgColor = optics.zone === 'gt2f' ? '#0284c7' : optics.zone === 'between' ? '#d97706' : '#475569';
-        drawObjectOrImageArrow(ctx, endPxX, axisY, optics.imageHeight * coord.scale, imgColor, false);
+        drawObjectOrImageArrow(ctx, vPxX, axisY, optics.imageHeight * coord.scale, imgColor, false);
 
         ctx.save();
         ctx.fillStyle = imgColor;
         ctx.font = '600 12px "Noto Sans SC", sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'top';
-        const imgTipPxY = axisY + Math.abs(optics.imageHeight) * coord.scale;
-        ctx.fillText(optics.natureLabel, endPxX, Math.min(height - 20, imgTipPxY + 6));
+        const imgTipYLabel = axisY + Math.abs(optics.imageHeight) * coord.scale;
+        ctx.fillText(optics.natureLabel, vPxX, Math.min(height - 20, imgTipYLabel + 6));
         ctx.restore();
       } else {
         ctx.save();
@@ -459,20 +479,24 @@ function renderMainBench() {
         ctx.restore();
       }
     } else {
-      // 虚像 (u < f)：折射光线发散向右，反向延长线（虚线）在左侧汇聚
-      const rightEndCm = 24;
-      const r1RightY = cmToPxY(state.objectHeight * (1 - rightEndCm / f));
-      const r2RightY = cmToPxY(-(state.objectHeight / state.u) * rightEndCm);
-      drawRayWithArrow(ctx, lensX, objTipY, cmToPxX(rightEndCm), r1RightY, '#d97706', 0.55, false);
-      drawRayWithArrow(ctx, lensX, axisY, cmToPxX(rightEndCm), r2RightY, '#0284c7', 0.55, false);
-
+      // 虚像 (u < f)：折射光线从接触点发散向右，反向延长线（虚线）在左侧汇聚
       const vAbs = Math.abs(optics.vSigned);
-      const vClampedLeftCm = Math.max(leftBoundCm, -vAbs);
-      const v1LeftY = cmToPxY(state.objectHeight * (1 - vClampedLeftCm / f));
-      const v2LeftY = cmToPxY(-(state.objectHeight / state.u) * vClampedLeftCm);
-      const leftPxX = cmToPxX(vClampedLeftCm);
+      const vImgPxX = cmToPxX(-vAbs);
+      const vImgTipPxY = cmToPxY(optics.imageHeight);
 
-      drawRayWithArrow(ctx, lensX, objTipY, leftPxX, v1LeftY, '#d97706', 0.5, true);
+      const rightEndPxX = cmToPxX(24);
+      const r1Slope = (objTipY - vImgTipPxY) / (ray1HitX - vImgPxX);
+      const r1RightY = objTipY + r1Slope * (rightEndPxX - ray1HitX);
+      const r2RightY = cmToPxY(-(state.objectHeight / state.u) * 24);
+      drawRayWithArrow(ctx, ray1HitX, objTipY, rightEndPxX, r1RightY, '#d97706', 0.55, false);
+      drawRayWithArrow(ctx, lensX, axisY, rightEndPxX, r2RightY, '#0284c7', 0.55, false);
+
+      const vClampedLeftCm = Math.max(leftBoundCm, -vAbs);
+      const leftPxX = cmToPxX(vClampedLeftCm);
+      const v1LeftY = objTipY + r1Slope * (leftPxX - ray1HitX);
+      const v2LeftY = cmToPxY(-(state.objectHeight / state.u) * vClampedLeftCm);
+
+      drawRayWithArrow(ctx, ray1HitX, objTipY, leftPxX, v1LeftY, '#d97706', 0.5, true);
       drawRayWithArrow(ctx, objX, objTipY, leftPxX, v2LeftY, '#0284c7', 0.5, true);
 
       if (-vAbs >= leftBoundCm) {
@@ -488,11 +512,6 @@ function renderMainBench() {
       }
     }
   }
-
-  // 5. 绘制凸透镜
-  const lensHalfH = 6.2 * coord.scale;
-  const lensRx = Math.max(7, 0.85 * coord.scale);
-  drawConvexLens(ctx, lensX, axisY, lensHalfH, lensRx, true);
 
   // 6. 绘制可拖拽的明亮物体
   if (state.dragging || state.hoverObject) {
@@ -634,32 +653,40 @@ function renderMiniSchematicCard(canvasId, presetU, color) {
   const objH = 1.8 * scale;
   const objTipY = axisY - objH;
 
+  // 先绘制薄凸透镜，再绘制光线（在接触透镜玻璃表面处发生单次折射）
+  const miniHalfH = 4.4 * scale;
+  const miniThinRx = Math.max(4.0, Math.min(5.5, 5.2 * 0.58));
+  drawConvexLens(ctx, lensX, axisY, miniHalfH, 5.2, false);
+
+  const miniRatio = Math.min(1, Math.abs(objTipY - axisY) / miniHalfH);
+  const miniHitX = lensX - miniThinRx * Math.sqrt(1 - miniRatio * miniRatio);
+
   // 入射光线
-  drawRayWithArrow(ctx, objX, objTipY, lensX, objTipY, color, 0.55, false);
+  drawRayWithArrow(ctx, objX, objTipY, miniHitX, objTipY, color, 0.55, false);
   drawRayWithArrow(ctx, objX, objTipY, lensX, axisY, color, 0.55, false);
 
   if (optics.isReal) {
     const imgX = lensX + optics.vSigned * scale;
     const imgTipY = axisY + Math.abs(optics.imageHeight) * scale;
-    drawRayWithArrow(ctx, lensX, objTipY, imgX, imgTipY, color, 0.55, false);
+    drawRayWithArrow(ctx, miniHitX, objTipY, imgX, imgTipY, color, 0.55, false);
     drawRayWithArrow(ctx, lensX, axisY, imgX, imgTipY, color, 0.55, false);
     drawObjectOrImageArrow(ctx, imgX, axisY, optics.imageHeight * scale, color, false);
   } else {
-    const rightX = lensX + 18 * scale;
-    const r1Y = axisY - 1.8 * (1 - 18 / f) * scale;
-    const r2Y = axisY - (-(1.8 / presetU) * 18) * scale;
-    drawRayWithArrow(ctx, lensX, objTipY, rightX, r1Y, color, 0.55, false);
-    drawRayWithArrow(ctx, lensX, axisY, rightX, r2Y, color, 0.55, false);
-
     const vImgX = lensX - Math.abs(optics.vSigned) * scale;
     const vImgTipY = axisY - optics.imageHeight * scale;
-    drawRayWithArrow(ctx, lensX, objTipY, vImgX, vImgTipY, color, 0.5, true);
+    const rightX = lensX + 18 * scale;
+    const r1Slope = (objTipY - vImgTipY) / (miniHitX - vImgX);
+    const r1Y = objTipY + r1Slope * (rightX - miniHitX);
+    const r2Y = axisY - (-(1.8 / presetU) * 18) * scale;
+    drawRayWithArrow(ctx, miniHitX, objTipY, rightX, r1Y, color, 0.55, false);
+    drawRayWithArrow(ctx, lensX, axisY, rightX, r2Y, color, 0.55, false);
+
+    drawRayWithArrow(ctx, miniHitX, objTipY, vImgX, vImgTipY, color, 0.5, true);
     drawRayWithArrow(ctx, objX, objTipY, vImgX, vImgTipY, color, 0.5, true);
     drawObjectOrImageArrow(ctx, vImgX, axisY, optics.imageHeight * scale, color, true);
   }
 
-  // 凸透镜与物体
-  drawConvexLens(ctx, lensX, axisY, 4.4 * scale, 5.2, false);
+  // 物体
   drawObjectOrImageArrow(ctx, objX, axisY, objH, color, false);
 }
 

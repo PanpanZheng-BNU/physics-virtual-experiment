@@ -88,6 +88,12 @@
 
       <!-- 快捷实验预设按钮组 -->
       <div class="flex flex-wrap items-center gap-2">
+        <a href="./camera_guide.html" class="px-3.5 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 active:scale-95 text-sky-700 text-xs sm:text-sm font-semibold border border-sky-200 transition flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          操作指南与任务清单
+        </a>
         <button id="btnAutoFocus" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="3" />
@@ -136,6 +142,12 @@
           <canvas id="benchCanvas" class="w-full h-full block"></canvas>
 
           <!-- 浮动操作提示标签 -->
+          <div class="absolute top-3 left-3 right-3 flex justify-center pointer-events-none">
+            <div id="nonCameraAlert" class="hidden px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold shadow-md bg-rose-600/95 text-white border border-rose-400 backdrop-blur-sm">
+              ⚠ 物距 u &lt; 2f，此处已经不是照相机了！
+            </div>
+          </div>
+
           <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
             <div class="bg-slate-800/80 backdrop-blur-sm text-white text-xs px-3 py-1.5 rounded-lg shadow-sm">
               💡 提示：左右拖动蓝色<span class="text-sky-300 font-semibold">物体</span>或白色<span class="text-amber-300 font-semibold">内筒</span>观察变化
@@ -224,11 +236,12 @@
               u = <span id="labelU">30.0</span> cm
             </span>
           </div>
-          <input type="range" id="sliderU" min="14" max="45" step="0.5" value="30" class="w-full" />
+          <input type="range" id="sliderU" min="5" max="45" step="0.5" value="30" class="w-full" />
           <div class="flex justify-between text-xs text-slate-400">
-            <span>14 cm (较近：f &lt; u &lt; 2f)</span>
-            <span>20 cm (2f处)</span>
-            <span>45 cm (较远：u &gt; 2f)</span>
+            <span>5 cm (u&lt;f)</span>
+            <span>10 cm (F处)</span>
+            <span>20 cm (2F处)</span>
+            <span>45 cm (u&gt;2f)</span>
           </div>
         </div>
 
@@ -265,7 +278,10 @@
           ③ 物距等于二倍焦距 (u = 2f = 20 cm)
         </button>
         <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-sky-100 hover:text-sky-800 text-slate-700 text-xs font-medium transition" data-u="15" data-v="30">
-          ④ 物体在 f 与 2f 之间 (u = 15 cm，放大实像)
+          ④ 物体在 f 与 2f 之间 (u = 15 cm，已非照相机)
+        </button>
+        <button class="preset-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-rose-100 hover:text-rose-800 text-slate-700 text-xs font-medium transition" data-u="6" data-v="15">
+          ⑤ 物体在一倍焦距以内 (u = 6 cm &lt; f，不成实像)
         </button>
       </div>
     </div>
@@ -331,16 +347,16 @@
 
     // 物理实验参数状态（单位：cm）
     // 严格设计筒径与物高比例，确保在所有 u ∈ [14, 45]、v ∈ [11, 35] 范围内，
-    // 折射光路最大高度 (5.5 cm) 始终小于内筒半高 (5.9 cm) 与外筒半高 (6.8 cm)，绝不越出筒外
+    // 折射光路最大高度 (10.0 cm) 始终小于内筒半高 (10.4 cm) 与外筒半高 (11.4 cm)，绝不越出筒外
     const state = {
       f: 10.0,                 // 凸透镜焦距 (cm)
       u: 30.0,                 // 物距 (cm)，物体位于凸透镜左侧 -u 处
       v: 15.0,                 // 半透明膜距凸透镜的距离 (cm)，即当前像距
-      objectHeight: 2.2,       // 物体高度 (cm)
+      objectHeight: 4.0,       // 物体高度 (cm)
       outerTubeLength: 37.0,   // 外筒固定长度 (cm)，包覆所有合法像距位置
       innerTubeLength: 24.0,   // 内筒固定长度 (cm)
-      tubeRadius: 6.8,         // 外筒半高 (cm)
-      innerTubeRadius: 5.9,    // 内筒半高 (cm)
+      tubeRadius: 11.4,        // 外筒半高 (cm)
+      innerTubeRadius: 10.4,   // 内筒半高 (cm)
       objectType: 'arrow',     // 物体样式: 'arrow' | 'candle' | 'tree'
       showRays: true,          // 是否显示折射光线
       showFocal: true,         // 是否显示焦点 F / 2F
@@ -375,9 +391,22 @@
      */
     function calculateOptics() {
       const { u, v, f, objectHeight } = state;
-      const vIdeal = (u * f) / (u - f);
-      const magnification = vIdeal / u;
-      const hIdeal = -objectHeight * magnification; // 负号表示倒立
+      const hasRealImage = u > f + 0.05;
+      const isParallel = Math.abs(u - f) <= 0.05;
+      const isVirtual = u < f - 0.05;
+
+      const vIdeal = hasRealImage ? (u * f) / (u - f) : null;
+      const vVirtual = isVirtual ? (u * f) / (f - u) : null;
+      const magnification = hasRealImage
+        ? vIdeal / u
+        : isVirtual
+          ? f / (f - u)
+          : null;
+      const hIdeal = hasRealImage
+        ? -objectHeight * magnification
+        : isVirtual
+          ? objectHeight * magnification
+          : null;
 
       // 两条特征光线在当前半透明膜平面 (x = v) 处的高度 (cm)
       // 光线 1：平行于主光轴入射 -> 过右焦点 (f, 0)
@@ -389,15 +418,18 @@
       const blurRadiusCm = Math.abs(yRay1AtScreen - yRay2AtScreen) / 2;
       const hCurrentOnScreen = (yRay1AtScreen + yRay2AtScreen) / 2;
 
-      const deltaV = Math.abs(v - vIdeal);
-      const isFocused = deltaV <= 0.25;
-      const sharpness = Math.max(
-        0,
-        Math.min(100, Math.round(100 * Math.exp(-Math.pow(deltaV / 3.0, 2))))
-      );
+      const deltaV = hasRealImage ? Math.abs(v - vIdeal) : Infinity;
+      const isFocused = hasRealImage && deltaV <= 0.25;
+      const sharpness = hasRealImage
+        ? Math.max(0, Math.min(100, Math.round(100 * Math.exp(-Math.pow(deltaV / 3.0, 2)))))
+        : 0;
 
       let natureText = '倒立、缩小实像';
-      if (Math.abs(u - 2 * f) < 0.25) {
+      if (isParallel) {
+        natureText = '不成像（折射光线平行）';
+      } else if (isVirtual) {
+        natureText = '正立、放大虚像（膜上无实像）';
+      } else if (Math.abs(u - 2 * f) < 0.25) {
         natureText = '倒立、等大实像';
       } else if (u > 2 * f) {
         natureText = '倒立、缩小实像';
@@ -406,7 +438,11 @@
       }
 
       return {
+        hasRealImage,
+        isParallel,
+        isVirtual,
         vIdeal,
+        vVirtual,
         magnification,
         hIdeal,
         yRay1AtScreen,
@@ -450,9 +486,9 @@
 
       // 横向总范围覆盖 [-49cm, +68cm] 共 117cm，保证所有拖动极限及右侧“从这一端看”均完整显示
       const totalSpanCm = 117;
-      coordSystem.scale = Math.min(benchRect.width / totalSpanCm, benchRect.height / 23);
+      coordSystem.scale = Math.min(benchRect.width / totalSpanCm, benchRect.height / 32);
       coordSystem.lensX = benchRect.width * (49 / totalSpanCm);
-      coordSystem.axisY = benchRect.height * 0.44;
+      coordSystem.axisY = benchRect.height * 0.45;
 
       // 2. 右侧目镜画布
       const eyeRect = eyepieceCanvas.getBoundingClientRect();
@@ -476,15 +512,15 @@
       const topY = -heightPx;
 
       if (type === 'arrow') {
-        // 参考示意图中的深蓝色/棕红色粗箭头
+        // 参考示意图中的深蓝色/棕红色粗箭头，适当加粗放大以方便学生对比物像大小
         const strokeColor = isInverted ? '#9a3412' : '#1e567a';
         ctx.strokeStyle = strokeColor;
         ctx.fillStyle = strokeColor;
-        ctx.lineWidth = Math.max(2.4, Math.min(3.8, heightPx * 0.12));
+        ctx.lineWidth = Math.max(3.0, Math.min(6.0, heightPx * 0.16));
         ctx.lineCap = 'round';
 
-        const headH = Math.min(11, heightPx * 0.44);
-        const headW = Math.min(6.5, heightPx * 0.30);
+        const headH = Math.min(16, heightPx * 0.44);
+        const headW = Math.min(10, heightPx * 0.30);
 
         ctx.beginPath();
         ctx.moveTo(0, 0);
@@ -745,21 +781,48 @@
       }
       ctx.restore();
 
-      // 5. 绘制光线（严格限制在半透明膜左侧与筒壁内部）
+      // 5. 先绘制薄凸透镜（双凸透镜剖面，半透明 + 中心主平面虚线），确保光线单次折射点清晰可见
+      const lensHalfH = (state.tubeRadius + 0.45) * coordSystem.scale;
+      const lensRx = Math.max(4.5, 0.48 * coordSystem.scale);
+      ctx.save();
+      const lensGrad = ctx.createLinearGradient(lensX - lensRx, axisY, lensX + lensRx, axisY);
+      lensGrad.addColorStop(0, 'rgba(186, 230, 253, 0.28)');
+      lensGrad.addColorStop(0.5, 'rgba(224, 242, 254, 0.36)');
+      lensGrad.addColorStop(1, 'rgba(125, 211, 252, 0.28)');
+      ctx.fillStyle = lensGrad;
+      ctx.strokeStyle = '#1e567a';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.ellipse(lensX, axisY, lensRx, lensHalfH, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.strokeStyle = 'rgba(30, 86, 122, 0.38)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(lensX, axisY - lensHalfH);
+      ctx.lineTo(lensX, axisY + lensHalfH);
+      ctx.stroke();
+      ctx.restore();
+
+      // 6. 绘制光线（在接触凸透镜左侧玻璃表面处发生单次折射，并严格限制在半透明膜左侧与筒壁内部）
       if (state.showRays) {
         const rayStopX = membraneX - 1.5;
         const y1AtMembrane = cmToPxY(optics.yRay1AtScreen);
         const y2AtMembrane = cmToPxY(optics.yRay2AtScreen);
+        const hitRatio = Math.min(1, Math.abs(objTipY - axisY) / lensHalfH);
+        const ray1HitX = lensX - lensRx * Math.sqrt(1 - hitRatio * hitRatio);
 
-        // 5.1 凸透镜左侧（入射光线，带方向箭头）
+        // 6.1 凸透镜左侧（入射光线，带方向箭头）
         ctx.save();
         ctx.strokeStyle = '#d97706';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
         ctx.moveTo(objX, objTipY);
-        ctx.lineTo(lensX, objTipY);
+        ctx.lineTo(ray1HitX, objTipY);
         ctx.stroke();
-        drawRayArrow(ctx, objX, objTipY, lensX, objTipY, '#d97706', 0.52);
+        drawRayArrow(ctx, objX, objTipY, ray1HitX, objTipY, '#d97706', 0.52);
 
         ctx.strokeStyle = '#0284c7';
         ctx.lineWidth = 1.6;
@@ -770,13 +833,13 @@
         drawRayArrow(ctx, objX, objTipY, lensX, axisY, '#0284c7', 0.52);
         ctx.restore();
 
-        // 5.2 凸透镜右侧（筒内折射光路，严格裁剪在筒壁与半透明膜内部）
+        // 6.2 折射光线（从接触玻璃处单次折射后射向半透明膜，裁剪在接触面右侧与半透明膜之间）
         ctx.save();
         ctx.beginPath();
         ctx.rect(
-          lensX,
+          ray1HitX,
           axisY - innerHalfH,
-          Math.max(0, rayStopX - lensX),
+          Math.max(0, rayStopX - ray1HitX),
           innerHalfH * 2
         );
         ctx.clip();
@@ -784,23 +847,23 @@
         // 光束淡黄色阴影填充
         ctx.fillStyle = 'rgba(245, 158, 11, 0.14)';
         ctx.beginPath();
-        ctx.moveTo(lensX, objTipY);
+        ctx.moveTo(ray1HitX, objTipY);
         ctx.lineTo(rayStopX, y1AtMembrane);
         ctx.lineTo(rayStopX, y2AtMembrane);
         ctx.lineTo(lensX, axisY);
         ctx.closePath();
         ctx.fill();
 
-        // 光线 1：平行主光轴 -> 过焦点 F -> 到达半透明膜
+        // 光线 1：平行主光轴 -> 接触透镜玻璃处折射 -> 到达半透明膜
         ctx.strokeStyle = '#d97706';
         ctx.lineWidth = 1.6;
         ctx.beginPath();
-        ctx.moveTo(lensX, objTipY);
+        ctx.moveTo(ray1HitX, objTipY);
         ctx.lineTo(rayStopX, y1AtMembrane);
         ctx.stroke();
-        drawRayArrow(ctx, lensX, objTipY, rayStopX, y1AtMembrane, '#d97706', 0.48);
+        drawRayArrow(ctx, ray1HitX, objTipY, rayStopX, y1AtMembrane, '#d97706', 0.48);
         if (state.v >= 22) {
-          drawRayArrow(ctx, lensX, objTipY, rayStopX, y1AtMembrane, '#d97706', 0.80);
+          drawRayArrow(ctx, ray1HitX, objTipY, rayStopX, y1AtMembrane, '#d97706', 0.80);
         }
 
         // 光线 2：过光心 O -> 直线传播 -> 到达半透明膜
@@ -816,7 +879,7 @@
         }
 
         // 若理论汇聚点位于当前半透明膜左侧（v >= vIdeal），标出筒内的光线汇聚点
-        if (optics.vIdeal <= state.v) {
+        if (optics.hasRealImage && optics.vIdeal <= state.v) {
           const focusPxX = cmToPxX(optics.vIdeal);
           const focusPxY = cmToPxY(optics.hIdeal);
           ctx.fillStyle = '#059669';
@@ -825,6 +888,36 @@
           ctx.fill();
         }
         ctx.restore();
+
+        // 若 u < f，在透镜左侧绘制发散光线的反向延长虚线与正立放大虚像
+        if (optics.isVirtual && optics.vVirtual <= 46) {
+          const vImgX = cmToPxX(-optics.vVirtual);
+          const vImgH = Math.abs(optics.hIdeal) * coordSystem.scale;
+          const vImgTipY = axisY - vImgH;
+          ctx.save();
+          ctx.strokeStyle = 'rgba(217, 119, 6, 0.7)';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(ray1HitX, objTipY);
+          ctx.lineTo(vImgX, vImgTipY);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(2, 132, 199, 0.7)';
+          ctx.beginPath();
+          ctx.moveTo(objX, objTipY);
+          ctx.lineTo(vImgX, vImgTipY);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.globalAlpha = 0.72;
+          drawSubjectGraphic(ctx, vImgX, axisY, vImgH, state.objectType, false);
+          ctx.fillStyle = '#7c3aed';
+          ctx.font = '600 11px "Noto Sans SC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('正立放大虚像', vImgX, Math.max(18, vImgTipY - 6));
+          ctx.restore();
+        }
       }
 
       // 6. 绘制半透明膜及膜上形成的像
@@ -839,7 +932,17 @@
       // 半透明膜上的倒立像（或弥散光斑）
       const imageX = membraneX - 3.5;
       const imageHeightPx = Math.abs(optics.hCurrentOnScreen) * coordSystem.scale;
-      if (optics.isFocused) {
+      if (!optics.hasRealImage) {
+        // u <= f 时，光线在半透明膜上不成实像，仅显示弥散光带
+        const y1Px = cmToPxY(optics.yRay1AtScreen);
+        const y2Px = cmToPxY(optics.yRay2AtScreen);
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(imageX, y1Px);
+        ctx.lineTo(imageX, y2Px);
+        ctx.stroke();
+      } else if (optics.isFocused) {
         drawSubjectGraphic(ctx, imageX, axisY, imageHeightPx, state.objectType, true);
       } else {
         // 失焦时显示模糊的弥散光带与半透明虚像
@@ -857,24 +960,7 @@
       }
       ctx.restore();
 
-      // 7. 绘制凸透镜（双凸透镜剖面）
-      const lensHalfH = (state.tubeRadius + 0.45) * coordSystem.scale;
-      const lensRx = Math.max(7, 0.85 * coordSystem.scale);
-      ctx.save();
-      const lensGrad = ctx.createLinearGradient(lensX - lensRx, axisY, lensX + lensRx, axisY);
-      lensGrad.addColorStop(0, '#bae6fd');
-      lensGrad.addColorStop(0.5, '#e0f2fe');
-      lensGrad.addColorStop(1, '#7dd3fc');
-      ctx.fillStyle = lensGrad;
-      ctx.strokeStyle = '#1e567a';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.ellipse(lensX, axisY, lensRx, lensHalfH, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.restore();
-
-      // 8. 绘制明亮的物体
+      // 7. 绘制明亮的物体
       const isObjActive = state.dragging === 'object' || state.hoverTarget === 'object';
       if (isObjActive) {
         ctx.save();
@@ -982,18 +1068,34 @@
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // 3. 在半透明膜上绘制倒立实像（根据失焦程度动态添加光学模糊）
-      const eyeScale = radius / state.innerTubeRadius;
-      const imgHeightPx = Math.abs(optics.hCurrentOnScreen) * eyeScale * 1.15;
-      const blurPx = Math.min(18, optics.blurRadiusCm * eyeScale * 0.75);
+      // 3. 在半透明膜上绘制倒立实像（u <= f 时无实像，显示弥散光斑提示）
+      if (!optics.hasRealImage) {
+        ctx.save();
+        const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, radius * 0.72);
+        glow.addColorStop(0, 'rgba(251, 191, 36, 0.42)');
+        glow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, size, size);
 
-      ctx.save();
-      if (blurPx > 0.35 && 'filter' in ctx) {
-        ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+        ctx.fillStyle = '#9a3412';
+        ctx.font = '700 13px "Noto Sans SC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('u ≤ f，膜上无实像', cx, cy);
+        ctx.restore();
+      } else {
+        const eyeScale = radius / state.innerTubeRadius;
+        const imgHeightPx = Math.abs(optics.hCurrentOnScreen) * eyeScale * 1.15;
+        const blurPx = Math.min(18, optics.blurRadiusCm * eyeScale * 0.75);
+
+        ctx.save();
+        if (blurPx > 0.35 && 'filter' in ctx) {
+          ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+        }
+        ctx.globalAlpha = Math.max(0.45, 0.45 + 0.55 * (optics.sharpness / 100));
+        drawSubjectGraphic(ctx, cx, cy, imgHeightPx, state.objectType, true);
+        ctx.restore();
       }
-      ctx.globalAlpha = Math.max(0.45, 0.45 + 0.55 * (optics.sharpness / 100));
-      drawSubjectGraphic(ctx, cx, cy, imgHeightPx, state.objectType, true);
-      ctx.restore();
 
       // 4. 圆形镜筒内壁暗角遮罩
       const vignette = ctx.createRadialGradient(cx, cy, radius * 0.72, cx, cy, radius);
@@ -1029,7 +1131,24 @@
       document.getElementById('valObjectDist').textContent = state.u.toFixed(1);
       document.getElementById('valImageDist').textContent = state.v.toFixed(1);
       document.getElementById('valImageNature').textContent = optics.natureText;
-      document.getElementById('idealVHint').textContent = optics.vIdeal.toFixed(1);
+      document.getElementById('idealVHint').textContent = optics.hasRealImage
+        ? optics.vIdeal.toFixed(1)
+        : '—（u ≤ f 无实像）';
+
+      // 物距小于 2f 时提示“此处已经不是照相机了”
+      const nonCameraAlert = document.getElementById('nonCameraAlert');
+      if (state.u < 2 * state.f - 0.25) {
+        nonCameraAlert.classList.remove('hidden');
+        if (!optics.hasRealImage) {
+          nonCameraAlert.textContent = state.u < state.f - 0.05
+            ? '⚠ 物距 u < 2f（且 u < f），此处已经不是照相机了（成虚像，相当于放大镜）！'
+            : '⚠ 物距 u < 2f（且 u = f），此处已经不是照相机了（光线平行，不成像）！';
+        } else {
+          nonCameraAlert.textContent = '⚠ 物距 u < 2f，此处已经不是照相机了（成放大实像，相当于投影仪）！';
+        }
+      } else {
+        nonCameraAlert.classList.add('hidden');
+      }
 
       // 清晰度进度条
       const sharpnessEl = document.getElementById('sharpnessPercent');
@@ -1038,7 +1157,12 @@
       sharpnessBar.style.width = `${optics.sharpness}%`;
 
       const statusBadge = document.getElementById('focusStatusBadge');
-      if (optics.isFocused) {
+      if (!optics.hasRealImage) {
+        sharpnessEl.className = 'font-semibold text-rose-400';
+        sharpnessBar.className = 'h-full bg-rose-500 transition-all duration-150';
+        statusBadge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors duration-200 bg-rose-100 text-rose-800 border border-rose-300';
+        statusBadge.textContent = '⚠ u ≤ f：光线不汇聚，半透明膜上无法成实像';
+      } else if (optics.isFocused) {
         sharpnessEl.className = 'font-semibold text-emerald-400';
         sharpnessBar.className = 'h-full bg-emerald-500 transition-all duration-150';
         statusBadge.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold shadow-sm transition-colors duration-200 bg-emerald-100 text-emerald-800 border border-emerald-300';
@@ -1148,7 +1272,7 @@
       if (state.dragging === 'object') {
         const pointerCmX = pxToCmX(pos.x);
         const newObjCmX = pointerCmX - state.dragOffsetCm;
-        const clampedU = Math.max(14, Math.min(45, -newObjCmX));
+        const clampedU = Math.max(5, Math.min(45, -newObjCmX));
         state.u = Math.round(clampedU * 2) / 2;
         renderAll();
         return;
@@ -1217,6 +1341,10 @@
     // 自动滑动内筒调焦动画
     document.getElementById('btnAutoFocus').addEventListener('click', () => {
       const optics = calculateOptics();
+      if (!optics.hasRealImage) {
+        state.animatingFocus = false;
+        return;
+      }
       state.targetV = Math.max(11, Math.min(35, optics.vIdeal));
       state.animatingFocus = true;
     });

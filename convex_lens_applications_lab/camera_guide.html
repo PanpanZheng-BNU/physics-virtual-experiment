@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>凸透镜成像原理 — 操作指南与学习任务清单</title>
+  <script src="./js/tailwind.min.js"></script>
+  <style>
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff !important;
+      }
+      .print-break-inside-avoid {
+        break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- 顶部导航栏 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm no-print">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2">
+        <a href="./camera.html" class="px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 text-xs font-semibold border border-sky-200 transition">照相机模型</a>
+        <a href="./projector.html" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 text-xs font-semibold border border-amber-200 transition">投影仪原理</a>
+        <a href="./magnifying_glass.html" class="px-2.5 py-1.5 rounded-lg bg-violet-50 hover:bg-violet-100 text-violet-700 text-xs font-semibold border border-violet-200 transition">放大镜原理</a>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <a href="./teacher_submissions.html" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition">
+          教师查看提交
+        </a>
+        <button id="btnClearForm" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition">
+          清空填写
+        </button>
+        <button id="btnDownloadTop" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3" />
+          </svg>
+          下载任务清单 (PDF)
+        </button>
+        <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z" />
+          </svg>
+          打印任务清单
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主内容区 -->
+  <main class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6 flex-1">
+
+    <!-- 标题横幅 -->
+    <section class="bg-slate-800 text-white rounded-2xl p-5 sm:p-6 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span class="inline-block px-2.5 py-0.5 rounded-full bg-white/15 text-xs font-medium mb-2">课前自主预习与思考</span>
+          <h1 class="text-xl sm:text-2xl font-bold">凸透镜成像原理：实验操作指南与学习任务清单</h1>
+          <p class="text-xs sm:text-sm text-slate-200 mt-1">
+            下节课我们将学习凸透镜成像的原理与规律。请先依次操作“照相机”“投影仪”“放大镜”三个虚拟实验，观察不同距离下的成像现象并记录你的思考。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 第一部分：网页操作指南 -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-5">
+      <div class="flex items-center gap-2.5 border-b border-slate-100 pb-3">
+        <span class="w-7 h-7 rounded-lg bg-sky-100 text-sky-700 flex items-center justify-center font-bold text-sm">一</span>
+        <h2 class="text-lg font-bold text-slate-900">网页操作指南</h2>
+      </div>
+
+      <!-- 示意图 1：模型结构与操作 -->
+      <div class="space-y-2 print-break-inside-avoid">
+        <h3 class="text-sm font-bold text-slate-800">1. 基本操作方法（以照相机模型为例）</h3>
+        <div class="rounded-xl border border-slate-200 overflow-hidden bg-white p-2">
+          <img src="./images/camera_guide_overview.jpg" alt="自制照相机模型结构与操作示意" class="w-full h-auto rounded-lg" />
+        </div>
+        <p class="text-xs text-slate-500 text-center">图 1：实验界面部件与物距、像距调节方式示意</p>
+      </div>
+
+      <!-- 三个实验的操作要点表 -->
+      <div class="overflow-x-auto print-break-inside-avoid">
+        <table class="w-full text-xs sm:text-sm text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-y border-slate-200 text-slate-600">
+              <th class="py-2.5 px-3 font-semibold">实验页面</th>
+              <th class="py-2.5 px-3 font-semibold">可拖动的部件</th>
+              <th class="py-2.5 px-3 font-semibold">右侧观察窗口</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-sky-800">1. 照相机模型<br><span class="text-xs font-normal text-slate-500">f = 10.0 cm</span></td>
+              <td class="py-2.5 px-3 text-slate-700">左右拖动<strong>蓝色物体</strong>改变物距 u；左右滑动<strong>白色内筒（半透明膜）</strong>改变像距 v。</td>
+              <td class="py-2.5 px-3 text-slate-700">从半透明膜后方观察像的倒正、大小与清晰度，可切换箭头、蜡烛、小树。</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-amber-800">2. 投影仪原理<br><span class="text-xs font-normal text-slate-500">f = 8.0 cm</span></td>
+              <td class="py-2.5 px-3 text-slate-700">上下拖动<strong>凸透镜</strong>改变物距 u；左右拖动<strong>屏幕</strong>改变像距；可点击按钮切换投影片“正放/倒放”或“去掉平面镜”。</td>
+              <td class="py-2.5 px-3 text-slate-700">对照“低头看投影片”与“抬头看屏幕”两个视角，观察像的倒正与大小。</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-violet-800">3. 放大镜原理<br><span class="text-xs font-normal text-slate-500">f = 10.0 cm</span></td>
+              <td class="py-2.5 px-3 text-slate-700">在一倍焦距以内（u &lt; f）左右拖动<strong>物体</strong>；可开启“尝试用光屏承接”观察光屏上是否有像。</td>
+              <td class="py-2.5 px-3 text-slate-700">模拟透过放大镜直接观察物体，对比发散光线的反向延长线所形成的虚像。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- 示意图 2：未合焦 vs 已合焦 -->
+      <div class="space-y-2 pt-2 print-break-inside-avoid">
+        <h3 class="text-sm font-bold text-slate-800">2. 如何判断画面已经“调清晰”（合焦）</h3>
+        <div class="rounded-xl border border-slate-200 overflow-hidden bg-white p-2">
+          <img src="./images/camera_focus_guide.jpg" alt="未合焦与已合焦对比示意" class="w-full h-auto rounded-lg" />
+        </div>
+        <p class="text-xs text-slate-500 text-center">图 2：未合焦（光线未交于膜上，画面模糊）与已合焦（光线交于一点，画面清晰）对比</p>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed pt-1">
+          在<strong>照相机</strong>和<strong>投影仪</strong>实验中，只有当折射后的两条光线恰好在半透明膜（或屏幕）上交于一点时，像才最清晰（清晰度 100%）。如果不想手动微调，也可以点击右上角的<strong>「自动合焦」</strong>按钮辅助对齐。
+        </p>
+      </div>
+    </section>
+
+    <!-- 第二部分：课前自主探究学习任务清单 -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6 space-y-6">
+      <div class="flex items-center justify-between flex-wrap gap-2 border-b border-slate-100 pb-3">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold text-sm">二</span>
+          <h2 class="text-lg font-bold text-slate-900">课前学习任务清单（可直接在下方填写并提交）</h2>
+        </div>
+        <div class="flex items-center gap-2 no-print">
+          <span class="text-xs text-slate-500">填写内容自动保存</span>
+          <button id="btnDownloadSection" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold shadow-sm transition">
+            下载任务清单 (PDF)
+          </button>
+          <button onclick="window.print()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm transition">
+            打印任务清单
+          </button>
+        </div>
+      </div>
+
+      <!-- 学生信息栏（提交前填写姓名） -->
+      <div class="p-4 rounded-xl bg-sky-50/70 border border-sky-200 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-1">
+          <label for="studentName" class="block text-xs sm:text-sm font-semibold text-slate-800">
+            学生姓名 <span class="text-rose-600">*</span>
+          </label>
+          <input type="text" id="studentName" placeholder="提交前请输入你的姓名" class="save-field w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-sky-300 bg-white focus:outline-none focus:border-sky-600" />
+        </div>
+        <div class="space-y-1">
+          <label for="studentClass" class="block text-xs sm:text-sm font-semibold text-slate-800">
+            班级（选填）
+          </label>
+          <input type="text" id="studentClass" placeholder="例如：八年级（3）班" class="save-field w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-sky-600" />
+        </div>
+      </div>
+
+      <!-- 任务一：照相机 -->
+      <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3 print-break-inside-avoid">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800">任务一：观察照相机模型（f = 10.0 cm）</h3>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          在照相机页面中，先保持 <code>u = 30.0 cm</code>（在 2F 以外），再依次把物体调到 <code>24.0 cm</code>、<code>15.0 cm</code>、<code>6.0 cm</code>，滑动内筒观察变化：
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+            <div class="font-semibold text-slate-700">1. 当物体在 2F 以外（u &gt; 20 cm）时，膜上的像是：</div>
+            <div class="flex flex-wrap gap-3">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="t1_nature" value="倒立缩小" class="save-field" /> 倒立、缩小的像</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="t1_nature" value="倒立放大" class="save-field" /> 倒立、放大的像</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="t1_nature" value="正立放大" class="save-field" /> 正立、放大的像</label>
+            </div>
+          </div>
+          <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+            <div class="font-semibold text-slate-700">2. 物体从 30 cm 移近到 24 cm 时，为了重新合焦：</div>
+            <div class="flex flex-wrap gap-3">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="t1_move" value="内筒拉长，像变大" class="save-field" /> 内筒向外拉长，像变大</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="t1_move" value="内筒推短，像变小" class="save-field" /> 内筒向里推短，像变小</label>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-1.5">
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700">3. 当把物体移到 2F 以内（例如 u = 15 cm 或 u = 6 cm）时，半透明膜上分别出现了什么现象？为什么提示“此处已经不是照相机了”？</label>
+          <input type="text" id="t1_note" placeholder="写下你的观察结果与思考..." class="save-field w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 bg-slate-50/40 focus:bg-white focus:outline-none focus:border-sky-500" />
+        </div>
+      </div>
+
+      <!-- 任务二：投影仪 -->
+      <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3 print-break-inside-avoid">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800">任务二：观察投影仪原理（f = 8.0 cm）</h3>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          切换到“投影仪原理”页面，上下拖动凸透镜改变物距 <code>u</code>，并移动屏幕使画面合焦，记录不同距离区间内的成像情况：
+        </p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs sm:text-sm text-left bg-white rounded-lg border border-slate-200 border-collapse">
+            <thead>
+              <tr class="bg-slate-100/80 border-b border-slate-200 text-slate-600">
+                <th class="py-2 px-3">物距区间</th>
+                <th class="py-2 px-3">屏幕上能否成清晰实像</th>
+                <th class="py-2 px-3">像与原物体相比（放大 / 等大 / 缩小）</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr>
+                <td class="py-2 px-3 font-medium">u &gt; 2f（如 u = 20 cm）</td>
+                <td class="py-2 px-3"><input type="text" id="t2_can1" placeholder="能 / 不能" class="save-field w-28 px-2 py-1 rounded border border-slate-300 text-xs" /></td>
+                <td class="py-2 px-3"><input type="text" id="t2_size1" placeholder="放大/等大/缩小" class="save-field w-32 px-2 py-1 rounded border border-slate-300 text-xs" /></td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-medium">f &lt; u &lt; 2f（如 u = 12 cm）</td>
+                <td class="py-2 px-3"><input type="text" id="t2_can2" placeholder="能 / 不能" class="save-field w-28 px-2 py-1 rounded border border-slate-300 text-xs" /></td>
+                <td class="py-2 px-3"><input type="text" id="t2_size2" placeholder="放大/等大/缩小" class="save-field w-32 px-2 py-1 rounded border border-slate-300 text-xs" /></td>
+              </tr>
+              <tr>
+                <td class="py-2 px-3 font-medium">u ≤ f（如 u = 7 cm）</td>
+                <td class="py-2 px-3"><input type="text" id="t2_can3" placeholder="能 / 不能" class="save-field w-28 px-2 py-1 rounded border border-slate-300 text-xs" /></td>
+                <td class="py-2 px-3"><input type="text" id="t2_size3" placeholder="说明现象" class="save-field w-32 px-2 py-1 rounded border border-slate-300 text-xs" /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-1.5">
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700">想一想：为了让观众看到正立的画面，投影片应该如何放置？去掉平面镜后光线去哪里了？</label>
+          <input type="text" id="t2_note" placeholder="写下你的观察与思考..." class="save-field w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 bg-slate-50/40 focus:bg-white focus:outline-none focus:border-sky-500" />
+        </div>
+      </div>
+
+      <!-- 任务三：放大镜 -->
+      <div class="p-4 rounded-xl bg-slate-50/80 border border-slate-200 space-y-3 print-break-inside-avoid">
+        <h3 class="text-sm sm:text-base font-bold text-slate-800">任务三：观察放大镜原理（f = 10.0 cm，u &lt; f）</h3>
+        <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
+          切换到“放大镜原理”页面，在一倍焦距以内左右拖动物体，并尝试勾选“尝试用光屏承接”：
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+          <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+            <div class="font-semibold text-slate-700">1. 透过放大镜看到的像是：</div>
+            <div class="flex flex-wrap gap-3">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="t3_nature" value="正立放大虚像" class="save-field" /> 正立、放大的像</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="t3_nature" value="倒立放大实像" class="save-field" /> 倒立、放大的像</label>
+            </div>
+          </div>
+          <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-2">
+            <div class="font-semibold text-slate-700">2. 在透镜另一侧放上光屏，光屏上：</div>
+            <div class="flex flex-wrap gap-3">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="t3_screen" value="能承接" class="save-field" /> 能承接到清晰的像</label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="radio" name="t3_screen" value="不能承接" class="save-field" /> 不能承接到像</label>
+            </div>
+          </div>
+        </div>
+        <div class="bg-white p-3 rounded-lg border border-slate-200 space-y-1.5">
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700">3. 在 u &lt; f 范围内，物体离凸透镜越近（或越远）时，你看到的像大小怎么变化？</label>
+          <input type="text" id="t3_note" placeholder="写下你的观察结果..." class="save-field w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 bg-slate-50/40 focus:bg-white focus:outline-none focus:border-sky-500" />
+        </div>
+      </div>
+
+      <!-- 任务四：对比归纳与课前疑问 -->
+      <div class="p-4 rounded-xl bg-amber-50/60 border border-amber-200 space-y-3 print-break-inside-avoid">
+        <h3 class="text-sm sm:text-base font-bold text-amber-900">任务四：对比思考与课前疑问</h3>
+        <div class="bg-white p-3 rounded-lg border border-amber-200 space-y-1.5">
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700">1. 对比照相机、投影仪、放大镜，你觉得决定凸透镜成“缩小实像”“放大实像”还是“正立虚像”的关键因素是什么？</label>
+          <textarea id="t4_summary" rows="2" placeholder="用自己的话写下猜想，下节课我们一起验证..." class="save-field w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 bg-slate-50/40 focus:bg-white focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+        <div class="bg-white p-3 rounded-lg border border-amber-200 space-y-1.5">
+          <label class="block text-xs sm:text-sm font-semibold text-slate-700">2. 你在操作中还有什么不明白的现象或问题？（带到下节课讨论）</label>
+          <textarea id="t4_question" rows="2" placeholder="写下你的疑问..." class="save-field w-full px-3 py-2 text-xs sm:text-sm rounded-lg border border-slate-300 bg-slate-50/40 focus:bg-white focus:outline-none focus:border-amber-500"></textarea>
+        </div>
+      </div>
+
+      <!-- 提交到后端区域 -->
+      <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 no-print">
+        <div id="submitStatus" class="text-xs sm:text-sm text-slate-600">
+          请填写上方“学生姓名”及观察记录后，点击右侧按钮提交给老师。
+        </div>
+        <button id="btnSubmitForm" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white text-sm font-semibold shadow-sm transition shrink-0">
+          提交任务清单给老师
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    const STORAGE_KEY = 'convex_lens_apps_pre_guide_v2';
+
+    function saveForm() {
+      const data = {};
+      document.querySelectorAll('.save-field').forEach((el) => {
+        if (el.type === 'radio') {
+          if (el.checked) data[el.name] = el.value;
+        } else if (el.id) {
+          data[el.id] = el.value;
+        }
+      });
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {}
+    }
+
+    function loadForm() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        document.querySelectorAll('.save-field').forEach((el) => {
+          if (el.type === 'radio') {
+            if (data[el.name] === el.value) el.checked = true;
+          } else if (el.id && data[el.id] !== undefined) {
+            el.value = data[el.id];
+          }
+        });
+      } catch (e) {}
+    }
+
+    document.querySelectorAll('.save-field').forEach((el) => {
+      el.addEventListener('input', saveForm);
+      el.addEventListener('change', saveForm);
+    });
+
+    document.getElementById('btnClearForm').addEventListener('click', () => {
+      document.querySelectorAll('.save-field').forEach((el) => {
+        if (el.type === 'radio') el.checked = false;
+        else el.value = '';
+      });
+      try {
+        localStorage.removeItem(STORAGE_KEY);
+      } catch (e) {}
+    });
+
+    function drawRadioRow(ctx, name, options, x, y) {
+      const checked = document.querySelector(`input[name="${name}"]:checked`);
+      const selected = checked ? checked.value : '';
+      let curX = x;
+      const boxSize = 18;
+      options.forEach((opt) => {
+        const isChecked = opt.val === selected;
+        const boxY = y - 16;
+        ctx.save();
+        ctx.fillStyle = isChecked ? '#0f4c81' : '#ffffff';
+        ctx.strokeStyle = isChecked ? '#0f4c81' : '#64748b';
+        ctx.lineWidth = 1.6;
+        ctx.fillRect(curX, boxY, boxSize, boxSize);
+        ctx.strokeRect(curX, boxY, boxSize, boxSize);
+
+        if (isChecked) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2.4;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.beginPath();
+          ctx.moveTo(curX + 3.5, boxY + 9.5);
+          ctx.lineTo(curX + 7.5, boxY + 13.5);
+          ctx.lineTo(curX + 14.5, boxY + 4.5);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        curX += boxSize + 8;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillText(opt.label, curX, y);
+        curX += ctx.measureText(opt.label).width + 32;
+      });
+    }
+
+    function getFieldText(id) {
+      const el = document.getElementById(id);
+      return el ? el.value.trim() : '';
+    }
+
+    function wrapText(ctx, text, maxWidth) {
+      const lines = [];
+      const paragraphs = String(text || '').split('\n');
+      paragraphs.forEach((para) => {
+        if (!para) {
+          lines.push('');
+          return;
+        }
+        let line = '';
+        for (let i = 0; i < para.length; i++) {
+          const test = line + para[i];
+          if (ctx.measureText(test).width > maxWidth && line) {
+            lines.push(line);
+            line = para[i];
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+      });
+      return lines;
+    }
+
+    function drawWrappedBlock(ctx, text, x, y, maxWidth, lineHeight) {
+      const lines = wrapText(ctx, text, maxWidth);
+      lines.forEach((line, idx) => {
+        ctx.fillText(line, x, y + idx * lineHeight);
+      });
+      return y + lines.length * lineHeight;
+    }
+
+    function drawAnswerBox(ctx, label, value, x, y, w, minLines) {
+      const lineHeight = 30;
+      ctx.font = '600 21px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+      ctx.fillStyle = '#334155';
+      ctx.fillText(label, x, y);
+      y += 30;
+
+      const boxH = Math.max(minLines * lineHeight + 16, 48);
+      ctx.fillStyle = '#f8fafc';
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(x, y, w, boxH);
+      ctx.strokeRect(x, y, w, boxH);
+
+      if (value) {
+        ctx.font = '400 20px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+        ctx.fillStyle = '#0f172a';
+        drawWrappedBlock(ctx, value, x + 14, y + 30, w - 28, lineHeight);
+      }
+      return y + boxH + 18;
+    }
+
+    function buildPdfFromCanvases(canvases) {
+      const encoder = new TextEncoder();
+      const chunks = [];
+      let offset = 0;
+
+      function pushStr(str) {
+        const bytes = encoder.encode(str);
+        chunks.push(bytes);
+        offset += bytes.length;
+      }
+
+      function pushBytes(bytes) {
+        chunks.push(bytes);
+        offset += bytes.length;
+      }
+
+      const objects = [];
+      function addObject(header, binaryBody) {
+        const id = objects.length + 1;
+        objects.push({ id, header, binaryBody });
+        return id;
+      }
+
+      const catalogId = addObject('', null); // placeholder 1
+      const pagesId = addObject('', null);   // placeholder 2
+      const pageIds = [];
+
+      canvases.forEach((canvas, idx) => {
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+        const base64 = dataUrl.split(',')[1];
+        const binStr = atob(base64);
+        const jpegBytes = new Uint8Array(binStr.length);
+        for (let i = 0; i < binStr.length; i++) {
+          jpegBytes[i] = binStr.charCodeAt(i);
+        }
+
+        const imName = `Im${idx}`;
+        const imgId = addObject(
+          `<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpegBytes.length} >>\nstream\n`,
+          jpegBytes
+        );
+
+        const contentStr = `q\n595 0 0 842 0 0 cm\n/${imName} Do\nQ\n`;
+        const contentId = addObject(
+          `<< /Length ${contentStr.length} >>\nstream\n${contentStr}endstream`,
+          null
+        );
+
+        const pageId = addObject(
+          `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /${imName} ${imgId} 0 R >> >> /Contents ${contentId} 0 R >>`,
+          null
+        );
+        pageIds.push(pageId);
+      });
+
+      objects[catalogId - 1].header = `<< /Type /Catalog /Pages ${pagesId} 0 R >>`;
+      objects[pagesId - 1].header = `<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pageIds.length} >>`;
+
+      pushStr('%PDF-1.4\n%\xFF\xFF\xFF\xFF\n');
+      const offsets = [0];
+
+      objects.forEach((obj) => {
+        offsets.push(offset);
+        pushStr(`${obj.id} 0 obj\n${obj.header}`);
+        if (obj.binaryBody) {
+          pushBytes(obj.binaryBody);
+          pushStr('\nendstream');
+        }
+        pushStr('\nendobj\n');
+      });
+
+      const xrefOffset = offset;
+      pushStr(`xref\n0 ${objects.length + 1}\n`);
+      pushStr('0000000000 65535 f \n');
+      for (let i = 1; i <= objects.length; i++) {
+        pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+      }
+      pushStr(`trailer\n<< /Size ${objects.length + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
+
+      return new Blob(chunks, { type: 'application/pdf' });
+    }
+
+    function createA4Page(pageNum, totalPages) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1240;
+      canvas.height = 1754;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 页脚
+      ctx.font = '400 18px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+      ctx.fillStyle = '#64748b';
+      ctx.textAlign = 'center';
+      ctx.fillText(`凸透镜成像原理 · 学习任务清单    第 ${pageNum} 页 / 共 ${totalPages} 页`, canvas.width / 2, canvas.height - 42);
+      ctx.textAlign = 'left';
+      return { canvas, ctx };
+    }
+
+    function drawSectionTitle(ctx, title, x, y, w) {
+      ctx.fillStyle = '#0f4c81';
+      ctx.fillRect(x, y - 22, 6, 26);
+      ctx.font = '700 25px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.fillText(title, x + 16, y);
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(x, y + 12);
+      ctx.lineTo(x + w, y + 12);
+      ctx.stroke();
+      return y + 42;
+    }
+
+    function downloadWorksheet() {
+      const margin = 80;
+      const contentW = 1240 - margin * 2;
+      const fontBody = '400 21px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+      const fontBold = '600 21px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+
+      // --- 第 1 页：标题 + 任务一（照相机） + 任务二（投影仪） ---
+      const p1 = createA4Page(1, 2);
+      let ctx = p1.ctx;
+      let y = 92;
+
+      ctx.font = '700 34px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'center';
+      ctx.fillText('凸透镜成像原理：课前学习任务清单', 620, y);
+      y += 42;
+
+      const pdfName = getFieldText('studentName') || '____________';
+      const pdfClass = getFieldText('studentClass') || '____________';
+      ctx.font = '400 20px "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif';
+      ctx.fillStyle = '#475569';
+      ctx.fillText(`姓名：${pdfName}    班级：${pdfClass}    日期：____________`, 620, y);
+      y += 32;
+      ctx.fillText('说明：下节课我们将学习凸透镜成像规律，请先按顺序操作网页实验并记录观察结果。', 620, y);
+      ctx.textAlign = 'left';
+      y += 48;
+
+      // 任务一
+      y = drawSectionTitle(ctx, '任务一：观察照相机模型（f = 10.0 cm）', margin, y, contentW);
+      ctx.font = fontBody;
+      ctx.fillStyle = '#334155';
+      y = drawWrappedBlock(ctx, '操作：保持物距 u = 30.0 cm（2F 以外），再依次调至 24.0 cm、15.0 cm、6.0 cm，滑动白色内筒观察变化。', margin, y, contentW, 30);
+      y += 8;
+
+      ctx.font = fontBold;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillText('1. 当物体在 2F 以外（u > 20 cm）时，半透明膜上的像是：', margin, y);
+      y += 30;
+      ctx.font = fontBody;
+      drawRadioRow(ctx, 't1_nature', [
+        { val: '倒立缩小', label: '倒立、缩小的像' },
+        { val: '倒立放大', label: '倒立、放大的像' },
+        { val: '正立放大', label: '正立、放大的像' }
+      ], margin + 20, y);
+      y += 38;
+
+      ctx.font = fontBold;
+      ctx.fillText('2. 物体从 30 cm 移近到 24 cm 时，为了重新合焦：', margin, y);
+      y += 30;
+      ctx.font = fontBody;
+      drawRadioRow(ctx, 't1_move', [
+        { val: '内筒拉长，像变大', label: '内筒向外拉长，像变大' },
+        { val: '内筒推短，像变小', label: '内筒向里推短，像变小' }
+      ], margin + 20, y);
+      y += 40;
+
+      y = drawAnswerBox(
+        ctx,
+        '3. 物体移到 2F 以内（u = 15 cm 或 6 cm）时膜上出现了什么现象？为什么提示“已不是照相机”？',
+        getFieldText('t1_note'),
+        margin,
+        y,
+        contentW,
+        2
+      );
+      y += 22;
+
+      // 任务二
+      y = drawSectionTitle(ctx, '任务二：观察投影仪原理（f = 8.0 cm）', margin, y, contentW);
+      ctx.font = fontBody;
+      ctx.fillStyle = '#334155';
+      y = drawWrappedBlock(ctx, '操作：切换到“投影仪原理”页面，上下拖动凸透镜改变物距 u，移动屏幕使画面合焦，记录各区间情况：', margin, y, contentW, 30);
+      y += 10;
+
+      // 绘制表格
+      const colW = [350, 310, contentW - 660];
+      const rowH = 52;
+      const rows = [
+        ['物距区间', '屏幕上能否成清晰实像', '像与原物体相比（放大/等大/缩小）'],
+        ['u > 2f（如 u = 20 cm）', getFieldText('t2_can1'), getFieldText('t2_size1')],
+        ['f < u < 2f（如 u = 12 cm）', getFieldText('t2_can2'), getFieldText('t2_size2')],
+        ['u ≤ f（如 u = 7 cm）', getFieldText('t2_can3'), getFieldText('t2_size3')]
+      ];
+
+      rows.forEach((row, rIdx) => {
+        let cx = margin;
+        row.forEach((cell, cIdx) => {
+          ctx.fillStyle = rIdx === 0 ? '#f1f5f9' : '#ffffff';
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.fillRect(cx, y, colW[cIdx], rowH);
+          ctx.strokeRect(cx, y, colW[cIdx], rowH);
+
+          ctx.font = rIdx === 0 ? fontBold : fontBody;
+          ctx.fillStyle = '#0f172a';
+          ctx.fillText(cell || '', cx + 12, y + 33);
+          cx += colW[cIdx];
+        });
+        y += rowH;
+      });
+      y += 26;
+
+      y = drawAnswerBox(
+        ctx,
+        '想一想：为了让观众看到正立的画面，投影片应如何放置？去掉平面镜后光线去哪里了？',
+        getFieldText('t2_note'),
+        margin,
+        y,
+        contentW,
+        2
+      );
+
+      // --- 第 2 页：任务三（放大镜） + 任务四（对比思考与课前疑问） ---
+      const p2 = createA4Page(2, 2);
+      ctx = p2.ctx;
+      y = 92;
+
+      y = drawSectionTitle(ctx, '任务三：观察放大镜原理（f = 10.0 cm，u < f）', margin, y, contentW);
+      ctx.font = fontBody;
+      ctx.fillStyle = '#334155';
+      y = drawWrappedBlock(ctx, '操作：切换到“放大镜原理”页面，在一倍焦距以内左右拖动物体，并尝试勾选“尝试用光屏承接”。', margin, y, contentW, 30);
+      y += 10;
+
+      ctx.font = fontBold;
+      ctx.fillStyle = '#1e293b';
+      ctx.fillText('1. 透过放大镜看到的像是：', margin, y);
+      y += 30;
+      ctx.font = fontBody;
+      drawRadioRow(ctx, 't3_nature', [
+        { val: '正立放大虚像', label: '正立、放大的像' },
+        { val: '倒立放大实像', label: '倒立、放大的像' }
+      ], margin + 20, y);
+      y += 38;
+
+      ctx.font = fontBold;
+      ctx.fillText('2. 在透镜另一侧放上光屏，光屏上：', margin, y);
+      y += 30;
+      ctx.font = fontBody;
+      drawRadioRow(ctx, 't3_screen', [
+        { val: '能承接', label: '能承接到清晰的像' },
+        { val: '不能承接', label: '不能承接到像' }
+      ], margin + 20, y);
+      y += 40;
+
+      y = drawAnswerBox(
+        ctx,
+        '3. 在 u < f 范围内，物体离凸透镜越近（或越远）时，看到的像大小如何变化？',
+        getFieldText('t3_note'),
+        margin,
+        y,
+        contentW,
+        2
+      );
+      y += 28;
+
+      y = drawSectionTitle(ctx, '任务四：对比思考与课前疑问', margin, y, contentW);
+      y = drawAnswerBox(
+        ctx,
+        '1. 对比照相机、投影仪、放大镜，你认为决定凸透镜成不同类型像的关键因素是什么？',
+        getFieldText('t4_summary'),
+        margin,
+        y,
+        contentW,
+        4
+      );
+      y += 12;
+
+      y = drawAnswerBox(
+        ctx,
+        '2. 你在操作中还有什么不明白的现象或问题？（带到下节课课堂讨论）',
+        getFieldText('t4_question'),
+        margin,
+        y,
+        contentW,
+        4
+      );
+
+      const blob = buildPdfFromCanvases([p1.canvas, p2.canvas]);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '凸透镜成像原理_学习任务清单.pdf';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function collectAnswers() {
+      const answers = {};
+      document.querySelectorAll('.save-field').forEach((el) => {
+        if (el.id === 'studentName' || el.id === 'studentClass') return;
+        if (el.type === 'radio') {
+          if (el.checked) answers[el.name] = el.value;
+        } else if (el.id) {
+          answers[el.id] = el.value.trim();
+        }
+      });
+      return answers;
+    }
+
+    async function submitWorksheet() {
+      const nameInput = document.getElementById('studentName');
+      const classInput = document.getElementById('studentClass');
+      const statusEl = document.getElementById('submitStatus');
+      const btn = document.getElementById('btnSubmitForm');
+
+      const studentName = nameInput.value.trim();
+      const studentClass = classInput.value.trim();
+
+      if (!studentName) {
+        statusEl.className = 'text-xs sm:text-sm font-semibold text-rose-600';
+        statusEl.textContent = '⚠ 提交前请先输入你的姓名！';
+        nameInput.focus();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '正在提交...';
+      statusEl.className = 'text-xs sm:text-sm text-slate-600';
+      statusEl.textContent = '正在上传任务清单，请稍候...';
+
+      try {
+        const res = await fetch('/api/submissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            studentName,
+            studentClass,
+            answers: collectAnswers()
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `提交失败 (${res.status})`);
+        }
+        statusEl.className = 'text-xs sm:text-sm font-semibold text-emerald-700';
+        statusEl.textContent = data.updated
+          ? `✓ 已覆盖更新你的最新提交！（${studentName}，更新时间：${data.submittedAt}）`
+          : `✓ 提交成功！（${studentName}，提交时间：${data.submittedAt}）老师已可查看你的任务清单。`;
+      } catch (err) {
+        statusEl.className = 'text-xs sm:text-sm font-semibold text-rose-600';
+        statusEl.textContent = `⚠ 提交失败：${err.message}（若尚未开启后端服务，可先点击“下载任务清单 (PDF)”保存）`;
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '提交任务清单给老师';
+      }
+    }
+
+    document.getElementById('btnDownloadTop').addEventListener('click', downloadWorksheet);
+    document.getElementById('btnDownloadSection').addEventListener('click', downloadWorksheet);
+    document.getElementById('btnSubmitForm').addEventListener('click', submitWorksheet);
+
+    loadForm();
+  </script>
+</body>
+</html>

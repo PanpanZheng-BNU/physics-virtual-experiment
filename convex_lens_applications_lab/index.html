@@ -217,9 +217,17 @@
           <span>放大镜原理</span>
           <span class="tab-badge">u &lt; f</span>
         </button>
+        <button
+          id="btn-guide"
+          class="tab-btn"
+          role="tab"
+          aria-selected="false"
+          data-tab="guide"
+          onclick="switchTab('guide')"
+        >
+          <span>操作指南与任务单</span>
+        </button>
       </nav>
-
-      <div class="nav-hint">纯离线运行 · 切换保留当前实验状态</div>
     </header>
 
     <main class="stage">
@@ -241,11 +249,17 @@
         src="magnifying_glass.html"
         title="放大镜原理与虚像成因交互演示"
       ></iframe>
+      <iframe
+        id="frame-guide"
+        class="lab-frame"
+        src="camera_guide.html"
+        title="凸透镜应用实验操作指南与课前学习任务单"
+      ></iframe>
     </main>
   </div>
 
   <script>
-    const tabs = ["camera", "projector", "magnifying"];
+    const tabs = ["camera", "projector", "magnifying", "guide"];
 
     function switchTab(name) {
       if (!tabs.includes(name)) return;

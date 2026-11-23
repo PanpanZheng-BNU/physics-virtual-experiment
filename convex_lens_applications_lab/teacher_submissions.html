@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>教师后台 — 凸透镜成像原理学习任务清单汇总</title>
+  <script src="./js/tailwind.min.js"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="./camera_guide.html" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition">
+          ← 返回任务清单
+        </a>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900">学生提交汇总（教师查看）</h1>
+          <p class="text-xs text-slate-500">凸透镜成像原理 · 课前学习任务清单</p>
+        </div>
+      </div>
+
+      <div id="toolbarActions" class="hidden flex flex-wrap items-center gap-2">
+        <input type="text" id="searchInput" placeholder="按姓名或班级筛选..." class="px-3 py-1.5 text-xs sm:text-sm rounded-lg border border-slate-300 bg-white focus:outline-none focus:border-sky-500" />
+        <button id="btnRefresh" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-semibold transition">
+          刷新列表
+        </button>
+        <button id="btnExportCsv" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-semibold transition">
+          导出 CSV
+        </button>
+        <button id="btnLogout" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs sm:text-sm font-medium transition">
+          退出登录
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 space-y-4 flex-1">
+    <!-- 教师登录面板 -->
+    <section id="loginPanel" class="max-w-md mx-auto mt-8 bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+      <div class="space-y-1">
+        <h2 class="text-lg font-bold text-slate-900">教师登录</h2>
+        <p class="text-xs sm:text-sm text-slate-500">请输入教师账号与密码以查看学生提交的任务清单</p>
+      </div>
+      <form id="loginForm" class="space-y-3">
+        <div class="space-y-1">
+          <label for="loginUser" class="block text-xs sm:text-sm font-semibold text-slate-700">账号</label>
+          <input type="text" id="loginUser" required autocomplete="username" placeholder="请输入账号" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-sky-600" />
+        </div>
+        <div class="space-y-1">
+          <label for="loginPass" class="block text-xs sm:text-sm font-semibold text-slate-700">密码</label>
+          <input type="password" id="loginPass" required autocomplete="current-password" placeholder="请输入密码" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-300 focus:outline-none focus:border-sky-600" />
+        </div>
+        <div id="loginError" class="hidden text-xs sm:text-sm text-rose-600 font-semibold"></div>
+        <button type="submit" id="btnLoginSubmit" class="w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-sm font-semibold shadow-sm transition">
+          登录查看
+        </button>
+      </form>
+    </section>
+
+    <!-- 数据列表面板 -->
+    <section id="dashboardPanel" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-white px-4 py-3 rounded-xl border border-slate-200 text-xs sm:text-sm">
+        <div>共收到 <span id="totalCount" class="font-bold text-sky-700">0</span> 份提交</div>
+        <div id="statusMsg" class="text-slate-500">正在加载...</div>
+      </div>
+
+      <div id="submissionsList" class="space-y-4"></div>
+    </section>
+  </main>
+
+  <script>
+    const TOKEN_KEY = 'teacher_auth_token_v1';
+    let currentItems = [];
+
+    function getToken() {
+      return sessionStorage.getItem(TOKEN_KEY) || '';
+    }
+
+    function setToken(token) {
+      if (token) sessionStorage.setItem(TOKEN_KEY, token);
+      else sessionStorage.removeItem(TOKEN_KEY);
+    }
+
+    function showLogin(errorMsg = '') {
+      document.getElementById('loginPanel').classList.remove('hidden');
+      document.getElementById('dashboardPanel').classList.add('hidden');
+      document.getElementById('toolbarActions').classList.add('hidden');
+      const errEl = document.getElementById('loginError');
+      if (errorMsg) {
+        errEl.textContent = errorMsg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.classList.add('hidden');
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('loginPanel').classList.add('hidden');
+      document.getElementById('dashboardPanel').classList.remove('hidden');
+      document.getElementById('toolbarActions').classList.remove('hidden');
+      loadSubmissions();
+    }
+
+    function esc(text) {
+      return String(text || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function valOrDash(v) {
+      const s = String(v || '').trim();
+      return s ? esc(s) : '<span class="text-slate-400">未填写</span>';
+    }
+
+    async function loadSubmissions() {
+      const q = document.getElementById('searchInput').value.trim();
+      const statusMsg = document.getElementById('statusMsg');
+      statusMsg.textContent = '正在加载...';
+
+      try {
+        const url = q ? `/api/submissions?q=${encodeURIComponent(q)}` : '/api/submissions';
+        const res = await fetch(url, {
+          headers: { Authorization: `Bearer ${getToken()}` }
+        });
+        if (res.status === 401) {
+          setToken('');
+          showLogin('登录已过期或未登录，请重新输入账号和密码');
+          return;
+        }
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        currentItems = data.items || [];
+        renderList(currentItems);
+        statusMsg.textContent = `最近更新：${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        statusMsg.textContent = '无法连接后端服务';
+        document.getElementById('submissionsList').innerHTML = `
+          <div class="bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 text-sm">
+            连接后端失败：${esc(err.message)}。请确认后端服务 <code>convex_lens_applications_lab/server/app.py</code> 正在运行。
+          </div>
+        `;
+      }
+    }
+
+    function renderList(items) {
+      document.getElementById('totalCount').textContent = items.length;
+      const container = document.getElementById('submissionsList');
+      if (!items.length) {
+        container.innerHTML = `
+          <div class="bg-white border border-slate-200 rounded-xl p-8 text-center text-sm text-slate-500">
+            暂无学生提交记录。
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = items.map((item) => {
+        const a = item.answers || {};
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div class="flex flex-wrap items-center gap-2.5">
+                <span class="text-base font-bold text-slate-900">${esc(item.studentName)}</span>
+                ${item.studentClass ? `<span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-xs font-medium">${esc(item.studentClass)}</span>` : ''}
+                <span class="text-xs text-slate-400">提交时间：${esc(item.submittedAt)}</span>
+              </div>
+              <button onclick="deleteSubmission(${item.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-500 text-xs transition">
+                删除
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <div class="font-bold text-sky-800">任务一：照相机模型</div>
+                <div>• u &gt; 20 cm 像的性质：${valOrDash(a.t1_nature)}</div>
+                <div>• 物体移近合焦调节：${valOrDash(a.t1_move)}</div>
+                <div>• 2F 以内现象与思考：${valOrDash(a.t1_note)}</div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <div class="font-bold text-amber-800">任务二：投影仪原理</div>
+                <div>• u &gt; 2f：${valOrDash(a.t2_can1)} / ${valOrDash(a.t2_size1)}</div>
+                <div>• f &lt; u &lt; 2f：${valOrDash(a.t2_can2)} / ${valOrDash(a.t2_size2)}</div>
+                <div>• u ≤ f：${valOrDash(a.t2_can3)} / ${valOrDash(a.t2_size3)}</div>
+                <div>• 投影片放法与平面镜：${valOrDash(a.t2_note)}</div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                <div class="font-bold text-violet-800">任务三：放大镜原理</div>
+                <div>• 看到的像：${valOrDash(a.t3_nature)}</div>
+                <div>• 光屏承接情况：${valOrDash(a.t3_screen)}</div>
+                <div>• 物距变化规律：${valOrDash(a.t3_note)}</div>
+              </div>
+
+              <div class="p-3 rounded-xl bg-amber-50/50 border border-amber-200/80 space-y-1">
+                <div class="font-bold text-amber-900">任务四：对比思考与课前疑问</div>
+                <div>• 关键因素猜想：${valOrDash(a.t4_summary)}</div>
+                <div>• 课前疑问：${valOrDash(a.t4_question)}</div>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    async function deleteSubmission(id) {
+      if (!confirm('确定要删除这条提交记录吗？')) return;
+      try {
+        const res = await fetch(`/api/submissions/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${getToken()}` }
+        });
+        if (res.status === 401) {
+          setToken('');
+          showLogin('登录已过期，请重新登录');
+          return;
+        }
+        if (res.ok) loadSubmissions();
+      } catch (e) {}
+    }
+
+    function exportCsv() {
+      if (!currentItems.length) return;
+      const headers = [
+        '姓名', '班级', '提交时间',
+        '照相机-像的性质', '照相机-物近调节', '照相机-2F以内思考',
+        '投影仪-u>2f能否成实像', '投影仪-u>2f像大小',
+        '投影仪-f<u<2f能否成实像', '投影仪-f<u<2f像大小',
+        '投影仪-u<=f能否成实像', '投影仪-u<=f现象', '投影仪-放法与平面镜',
+        '放大镜-像的性质', '放大镜-光屏承接', '放大镜-大小变化',
+        '对比思考-关键因素', '课前疑问'
+      ];
+      const keys = [
+        't1_nature', 't1_move', 't1_note',
+        't2_can1', 't2_size1', 't2_can2', 't2_size2', 't2_can3', 't2_size3', 't2_note',
+        't3_nature', 't3_screen', 't3_note',
+        't4_summary', 't4_question'
+      ];
+      const csvCell = (v) => `"${String(v || '').replace(/"/g, '""')}"`;
+      const lines = [headers.map(csvCell).join(',')];
+      currentItems.forEach((item) => {
+        const a = item.answers || {};
+        const row = [item.studentName, item.studentClass, item.submittedAt, ...keys.map((k) => a[k] || '')];
+        lines.push(row.map(csvCell).join(','));
+      });
+      const blob = new Blob(['\ufeff', lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '凸透镜成像原理_学习任务清单汇总.csv';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (evt) => {
+      evt.preventDefault();
+      const username = document.getElementById('loginUser').value.trim();
+      const password = document.getElementById('loginPass').value;
+      const errEl = document.getElementById('loginError');
+      const btn = document.getElementById('btnLoginSubmit');
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = '正在验证...';
+
+      try {
+        const res = await fetch('/api/teacher/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) {
+          throw new Error(`后端服务异常 (HTTP ${res.status})，请确认 server/app.py 正在运行`);
+        }
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || '登录失败');
+        }
+        setToken(data.token);
+        showDashboard();
+      } catch (err) {
+        errEl.textContent = err.message || '账号或密码错误';
+        errEl.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '登录查看';
+      }
+    });
+
+    document.getElementById('btnLogout').addEventListener('click', () => {
+      setToken('');
+      document.getElementById('loginPass').value = '';
+      showLogin();
+    });
+
+    document.getElementById('btnRefresh').addEventListener('click', loadSubmissions);
+    document.getElementById('btnExportCsv').addEventListener('click', exportCsv);
+    document.getElementById('searchInput').addEventListener('input', loadSubmissions);
+
+    if (getToken()) {
+      showDashboard();
+    } else {
+      showLogin();
+    }
+  </script>
+</body>
+</html>
