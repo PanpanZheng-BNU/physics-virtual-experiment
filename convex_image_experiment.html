@@ -1,0 +1,2049 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5.3 凸透镜成像的规律——3D交互实验操作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+    }
+    .canvas-touch {
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100">
+
+  <!-- 顶部精简操作栏 -->
+  <header class="bg-slate-900/95 border-b border-slate-800 px-4 py-3 sticky top-0 z-30 backdrop-blur">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center font-bold text-base shadow">
+          凸
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-white">凸透镜成像规律 · 3D 实物仿真操作台</h1>
+          <p class="text-[11px] text-slate-400">双不锈钢横梁光具座 · 绿光点阵 F 光源（物高 2.0 cm）· 凸透镜光心固定在 50.0 cm</p>
+        </div>
+      </div>
+
+      <!-- 核心实验器材控制按钮 -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- 切换凸透镜 -->
+        <div class="flex bg-slate-800 p-1 rounded-xl border border-slate-700">
+          <button id="btn-lens-a" onclick="setBenchLens(5.0)" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow transition">
+            凸透镜 A (f=5cm)
+          </button>
+          <button id="btn-lens-b" onclick="setBenchLens(10.0)" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition">
+            凸透镜 B (f=10cm)
+          </button>
+        </div>
+
+        <!-- 拆卸 / 装回毛玻璃屏 -->
+        <button id="btn-toggle-screen" onclick="toggleBenchScreen()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition">
+          🧩 拆卸毛玻璃屏
+        </button>
+
+        <!-- 光线提示开关 -->
+        <button id="btn-toggle-rays" onclick="toggleBenchRays()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600/30 border border-indigo-500/50 text-indigo-200 hover:bg-indigo-600/50 transition">
+          👁️ 光线提示：开启
+        </button>
+
+        <!-- 参考读数开关（默认隐藏，鼓励学生自己读数） -->
+        <button id="btn-toggle-ref" onclick="toggleRefReadings()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition">
+          📏 参考读数：隐藏
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 轻量提示横幅（替代 alert） -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-slate-900/95 text-white px-4 py-2.5 rounded-xl shadow-2xl border border-slate-700 text-xs backdrop-blur transition-all"></div>
+
+  <!-- 主实验操作区 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 flex flex-col gap-4">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 flex-1">
+
+      <!-- 左侧：3D 虚拟光具座主视口与导轨调节 -->
+      <div class="lg:col-span-8 flex flex-col gap-3">
+        <div class="relative w-full h-[360px] sm:h-[440px] lg:h-[480px] rounded-2xl overflow-hidden border border-slate-800 bg-slate-950 shadow-2xl">
+          <div id="threeContainer" class="w-full h-full canvas-touch"></div>
+
+          <!-- 视角快捷切换栏 -->
+          <div class="absolute top-3 left-3 right-3 flex flex-wrap gap-1.5 z-10">
+            <button onclick="setCameraPreset('default')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/80 hover:bg-indigo-600 text-white border border-slate-700/80 backdrop-blur transition">
+              🎥 3D斜侧全景
+            </button>
+            <button onclick="setCameraPreset('magnifier')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-600/90 hover:bg-amber-500 text-white border border-amber-400/50 backdrop-blur transition">
+              🔍 透过透镜看(放大镜)
+            </button>
+            <button onclick="setCameraPreset('screen')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/80 hover:bg-indigo-600 text-white border border-slate-700/80 backdrop-blur transition">
+              📺 正对毛玻璃屏
+            </button>
+            <button onclick="setCameraPreset('side')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/80 hover:bg-indigo-600 text-white border border-slate-700/80 backdrop-blur transition">
+              📐 正侧光路
+            </button>
+            <button onclick="setCameraPreset('top')" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-900/80 hover:bg-indigo-600 text-white border border-slate-700/80 backdrop-blur transition">
+              📏 俯视刻度尺
+            </button>
+          </div>
+
+          <!-- 底部操作提示与条件状态栏 -->
+          <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900/85 backdrop-blur border border-slate-700/80 px-3.5 py-2 rounded-xl text-xs pointer-events-none">
+            <div class="flex flex-wrap items-center gap-3">
+              <span>凸透镜光心：<strong class="font-mono text-amber-400">50.0 cm</strong></span>
+              <span>光源状态：<strong id="hud-power" class="text-emerald-400">已通电（绿光 F）</strong></span>
+              <span>毛玻璃屏：<strong id="hud-scr-state" class="text-cyan-300">已装在 U 型座上</strong></span>
+              <span id="hud-ref-span" class="hidden text-amber-300 font-mono">参考：光源 35.0cm (u=15.0) | 光屏 57.5cm (v=7.5)</span>
+            </div>
+            <span class="text-[11px] text-slate-400 hidden sm:inline">点击光源开关通断电 · 点击毛玻璃屏可拆卸/装回 · 拖动滑块移动</span>
+          </div>
+        </div>
+
+        <!-- 双标尺局部放大镜（供学生自主读取毫米/厘米刻度） -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="bg-slate-900 rounded-2xl p-3 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-blue-300">🔍 F 光源滑块标尺放大镜（请自主读数）</span>
+              <div class="flex items-center gap-1">
+                <button onclick="nudgeSource(-0.5)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-white">-0.5</button>
+                <button onclick="nudgeSource(0.5)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-white">+0.5</button>
+              </div>
+            </div>
+            <div class="w-full h-16 rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+              <canvas id="srcLoupeCanvas" class="w-full h-full block"></canvas>
+            </div>
+            <input id="ctrl-src-slider" type="range" min="15" max="47.5" step="0.5" value="35" oninput="setSourcePos(parseFloat(this.value))" class="w-full accent-blue-500 cursor-pointer" />
+          </div>
+
+          <div class="bg-slate-900 rounded-2xl p-3 border border-slate-800 space-y-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-emerald-300">🔍 毛玻璃屏支架标尺放大镜（请自主读数）</span>
+              <div class="flex items-center gap-1">
+                <button onclick="nudgeScreen(-0.5)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-white">-0.5</button>
+                <button onclick="nudgeScreen(0.5)" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-white">+0.5</button>
+              </div>
+            </div>
+            <div class="w-full h-16 rounded-xl overflow-hidden border border-slate-700 bg-slate-950">
+              <canvas id="scrLoupeCanvas" class="w-full h-full block"></canvas>
+            </div>
+            <input id="ctrl-scr-slider" type="range" min="52" max="98" step="0.5" value="57.5" oninput="setScreenPos(parseFloat(this.value))" class="w-full accent-emerald-500 cursor-pointer" />
+          </div>
+        </div>
+
+        <!-- 常用物距快速定位栏 -->
+        <div class="bg-slate-900 rounded-2xl px-3.5 py-2.5 border border-slate-800 flex flex-wrap items-center gap-1.5 text-xs">
+          <span class="text-slate-400 mr-1">快捷定位实验物距：</span>
+          <button onclick="applyPresetU(20.0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">u = 20.0 cm</button>
+          <button onclick="applyPresetU(15.0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">u = 15.0 cm</button>
+          <button onclick="applyPresetU(10.0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">u = 10.0 cm</button>
+          <button onclick="applyPresetU(7.5)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">u = 7.5 cm</button>
+          <button onclick="applyPresetU(5.0)" class="px-2.5 py-1 rounded-lg bg-amber-900/50 hover:bg-amber-800/60 border border-amber-600/50 text-amber-200 transition">u = 5.0 cm (焦点)</button>
+          <button onclick="applyPresetU(3.5)" class="px-2.5 py-1 rounded-lg bg-purple-900/50 hover:bg-purple-800/60 border border-purple-500/50 text-purple-200 transition">u = 3.5 cm (焦距内)</button>
+        </div>
+      </div>
+
+      <!-- 右侧：毛玻璃屏正视图 / 透过透镜放大镜观察窗 + 学生自主读数核对 -->
+      <div class="lg:col-span-4 bg-slate-900 rounded-2xl p-4 border border-slate-800 flex flex-col justify-between gap-3 shadow-xl">
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span id="obs-title" class="text-xs sm:text-sm font-bold text-emerald-400">📺 毛玻璃屏正视图（右侧附直尺测像高）</span>
+            <span id="obs-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✓ 像最清晰！</span>
+          </div>
+
+          <div class="w-full h-64 sm:h-72 bg-slate-950 rounded-xl border border-slate-800 overflow-hidden relative">
+            <canvas id="obsCanvas" class="w-full h-full block canvas-touch"></canvas>
+          </div>
+
+          <div id="obs-hint" class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800 text-xs text-slate-300 leading-relaxed">
+            请观察上方标尺放大镜读取光源与光屏刻度，并用右侧直尺读取清晰绿光 F 的高度。
+          </div>
+        </div>
+
+        <!-- 学生自主读数与计算核对面板 -->
+        <div class="bg-slate-800/70 rounded-xl p-3 border border-slate-700/80 space-y-2.5 text-xs">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-100">📝 自主读数与距离计算核对</span>
+            <button onclick="checkStudentReadings()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold transition">
+              核对读数
+            </button>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5">光源刻度 (cm)</label>
+              <input id="in-src-cm" type="text" placeholder="看左放大镜" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5">光屏刻度 (cm)</label>
+              <input id="in-scr-cm" type="text" placeholder="看右放大镜" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5">物距 u = 50.0 − 光源</label>
+              <input id="in-u-cm" type="text" placeholder="计算 u (cm)" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 font-mono text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-0.5">像距 v = 光屏 − 50.0</label>
+              <input id="in-v-cm" type="text" placeholder="计算 v (cm)" class="w-full rounded-lg bg-slate-950 border border-slate-700 px-2.5 py-1 font-mono text-white" />
+            </div>
+          </div>
+          <div id="reading-check-msg" class="text-[11px] text-slate-400">
+            提示：凸透镜光心位于 <span class="font-mono text-amber-300">50.0 cm</span>，每小格为 <span class="font-mono">0.1 cm (1 mm)</span>。
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // ==================== 全局状态与常量 ====================
+    const LENS_CENTER_CM = 50.0;
+    const OBJ_HEIGHT_CM = 2.0;
+
+    const state = {
+      benchSrcPos: 35.0,
+      benchScrPos: 57.5,
+      benchFocal: 5.0,
+      benchSourceOn: true,
+      benchScreenRemoved: false,
+      benchShowRays: true,
+      showRefReadings: false,
+      // 放大镜观察窗视线平移偏移（模拟人眼左右上下移动窥视虚像）
+      magPanX: 0,
+      magPanY: 0,
+      // 右侧像高直尺垂直微调偏移（默认 0 时直尺 0 刻度自动对齐像的顶端，也支持上下拖动）
+      rulerOffsetPx: 0
+    };
+
+    let bench3D = null;
+
+    function showToast(msg, isWarn = false) {
+      const box = document.getElementById('toast-box');
+      if (!box) return;
+      box.textContent = msg;
+      box.className = `fixed bottom-5 right-5 z-50 max-w-sm px-4 py-2.5 rounded-xl shadow-2xl border text-xs backdrop-blur transition-all ${
+        isWarn
+          ? 'bg-amber-950/95 text-amber-100 border-amber-700'
+          : 'bg-slate-900/95 text-white border-slate-700'
+      }`;
+      box.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        box.classList.add('hidden');
+      }, 3200);
+    }
+
+    // ==================== 绘制标准正立/倒立绿色点阵 LED "F" ====================
+    function drawDotMatrixF(ctx, cx, cy, heightPx, inverted, alpha = 1, extraBlurPx = 0) {
+      if (!state.benchSourceOn) return;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.translate(cx, cy);
+      if (inverted) {
+        ctx.scale(-1, -1); // 凸透镜成实像上下、左右均颠倒
+      }
+
+      const w = heightPx * 0.58;
+      const dotR = Math.max(1.6, heightPx * 0.056);
+      const xLeft = -w * 0.42;
+      const dx = w / 3.0;
+
+      // 左侧竖列 7 颗 + 顶部横排向右 3 颗 + 中部横排向右 2 颗（严格对齐网格）
+      const dots = [];
+      for (let i = 0; i < 7; i++) {
+        const yn = -0.5 + i / 6;
+        dots.push({ x: xLeft, y: yn * heightPx });
+      }
+      for (let j = 1; j <= 3; j++) {
+        dots.push({ x: xLeft + j * dx, y: -0.5 * heightPx });
+      }
+      for (let k = 1; k <= 2; k++) {
+        dots.push({ x: xLeft + k * dx, y: 0 });
+      }
+
+      if (extraBlurPx > 0.4) {
+        ctx.filter = `blur(${extraBlurPx.toFixed(1)}px)`;
+      }
+
+      dots.forEach(d => {
+        const glow = ctx.createRadialGradient(d.x, d.y, dotR * 0.1, d.x, d.y, dotR * 2.3);
+        glow.addColorStop(0, 'rgba(220, 252, 231, 0.98)');
+        glow.addColorStop(0.38, 'rgba(34, 197, 94, 0.92)');
+        glow.addColorStop(0.8, 'rgba(22, 163, 74, 0.28)');
+        glow.addColorStop(1, 'rgba(22, 163, 74, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, dotR * 2.3, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#dcfce7';
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, dotR * 0.68, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      ctx.restore();
+    }
+
+    // ==================== 标尺局部放大镜绘制（黑底白字毫米尺 + 红色指针线） ====================
+    function drawRulerLoupe(canvasId, currentCm, sliderColorHex, disabled = false) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+
+      // 背景
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(0, 0, w, h);
+
+      if (disabled) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '12px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('毛玻璃屏已拆卸并置于实验台旁', w * 0.5, h * 0.5 + 4);
+        return;
+      }
+
+      const cx = w * 0.5;
+      const pxPerCm = 46; // 高度放大方便看清 0.1 cm 刻度
+
+      // 上半部分：黑底白字毫米/厘米标尺
+      const rulerTop = 6;
+      const rulerH = 34;
+      ctx.fillStyle = '#111827';
+      ctx.fillRect(0, rulerTop, w, rulerH);
+      ctx.strokeStyle = '#374151';
+      ctx.strokeRect(0, rulerTop, w, rulerH);
+
+      const minCm = Math.floor(currentCm - (w / 2) / pxPerCm) - 1;
+      const maxCm = Math.ceil(currentCm + (w / 2) / pxPerCm) + 1;
+
+      ctx.strokeStyle = '#f8fafc';
+      ctx.fillStyle = '#f8fafc';
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 11px monospace';
+
+      for (let mm = minCm * 10; mm <= maxCm * 10; mm++) {
+        const cmVal = mm / 10;
+        const x = cx + (cmVal - currentCm) * pxPerCm;
+        if (x < -10 || x > w + 10) continue;
+
+        const isCm = mm % 10 === 0;
+        const isHalf = mm % 5 === 0 && !isCm;
+        ctx.lineWidth = isCm ? 1.8 : 1;
+        const tickLen = isCm ? 15 : isHalf ? 10 : 6;
+
+        ctx.beginPath();
+        ctx.moveTo(x, rulerTop + rulerH);
+        ctx.lineTo(x, rulerTop + rulerH - tickLen);
+        ctx.stroke();
+
+        if (isCm && cmVal >= 0 && cmVal <= 100) {
+          ctx.fillText(`${Math.round(cmVal)}`, x, rulerTop + 14);
+        }
+      }
+
+      // 下半部分：灰色滑块指示窗与红色读数指针线
+      const sliderTop = rulerTop + rulerH + 2;
+      ctx.fillStyle = '#64748b';
+      ctx.beginPath();
+      ctx.roundRect(cx - 56, sliderTop, 112, h - sliderTop - 4, 6);
+      ctx.fill();
+
+      // 白色读数指示窗口
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(cx - 14, sliderTop + 2, 28, h - sliderTop - 8);
+
+      // 红色刻度指针线（向上延伸对齐标尺刻度）
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(cx, rulerTop + 16);
+      ctx.lineTo(cx, h - 4);
+      ctx.stroke();
+
+      // 两侧色标点
+      ctx.fillStyle = sliderColorHex;
+      ctx.beginPath();
+      ctx.arc(cx - 36, sliderTop + 9, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ==================== 3D 实物仿真光具座引擎 ====================
+    class ConvexBench3D {
+      constructor(container) {
+        this.container = container;
+        this.AXIS_Y = 2.35;
+        this.HALF_RAIL = 12.5; // 对应 50 cm (1 cm = 0.25 3D units)
+        this.LENS_R = 0.62;    // 小巧真实的凸透镜半径
+
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x0b1120);
+        this.scene.fog = new THREE.Fog(0x0b1120, 26, 65);
+
+        const w = Math.max(300, container.clientWidth);
+        const h = Math.max(240, container.clientHeight);
+        this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 120);
+        this.target = new THREE.Vector3(0.4, 1.85, 0);
+        this.spherical = { radius: 16.5, theta: 0.46, phi: 1.15 };
+        this.updateCameraFromSpherical();
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setSize(w, h);
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.renderer.shadowMap.enabled = true;
+        container.innerHTML = '';
+        container.appendChild(this.renderer.domElement);
+
+        this.raycaster = new THREE.Raycaster();
+        this.pointer = new THREE.Vector2();
+        this.dragTarget = null; // 'source' | 'screen' | 'orbit'
+        this.dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+        this.dragOffsetX = 0;
+        this.downPos = { x: 0, y: 0 };
+        this.lastPointer = { x: 0, y: 0 };
+        this.movedDistance = 0;
+
+        this.ledMeshes = [];
+        this.focalMarkers = [];
+        this.rayLines = [];
+        this.rayHitDots = [];
+
+        this.setupLights();
+        this.buildOpticalBench();
+        this.buildSourceAssembly();
+        this.buildLensAssembly();
+        this.buildScreenAssembly();
+        this.buildHelperRays();
+        this.bindEvents();
+        this.updatePhysics();
+      }
+
+      cmToX(cm) {
+        return ((cm - LENS_CENTER_CM) / 50.0) * this.HALF_RAIL;
+      }
+
+      xToCm(x) {
+        return LENS_CENTER_CM + (x / this.HALF_RAIL) * 50.0;
+      }
+
+      updateCameraFromSpherical() {
+        const { radius, theta, phi } = this.spherical;
+        const sinPhi = Math.sin(phi);
+        this.camera.position.set(
+          this.target.x + radius * sinPhi * Math.sin(theta),
+          this.target.y + radius * Math.cos(phi),
+          this.target.z + radius * sinPhi * Math.cos(theta)
+        );
+        this.camera.lookAt(this.target);
+      }
+
+      setPreset(name) {
+        if (name === 'default') {
+          this.target.set(0.4, 1.85, 0);
+          this.spherical = { radius: 16.5, theta: 0.46, phi: 1.15 };
+        } else if (name === 'magnifier') {
+          // 贴近凸透镜右侧观察真实折射放大效果
+          this.target.set(-0.35, this.AXIS_Y, 0);
+          this.spherical = { radius: 2.45, theta: Math.PI * 0.5 - 0.05, phi: 1.54 };
+        } else if (name === 'screen') {
+          const scrX = this.cmToX(state.benchScrPos);
+          this.target.set(scrX, this.AXIS_Y, 0);
+          this.spherical = { radius: 5.8, theta: -Math.PI * 0.42, phi: 1.48 };
+        } else if (name === 'side') {
+          this.target.set(0.4, 2.0, 0);
+          this.spherical = { radius: 18.0, theta: 0.0, phi: 1.48 };
+        } else if (name === 'top') {
+          this.target.set(0.4, 1.0, 0.2);
+          this.spherical = { radius: 18.5, theta: 0.0, phi: 0.22 };
+        }
+        this.updateCameraFromSpherical();
+      }
+
+      setupLights() {
+        const hemi = new THREE.HemisphereLight(0xf8fafc, 0x1e293b, 0.95);
+        this.scene.add(hemi);
+
+        const dir = new THREE.DirectionalLight(0xffffff, 0.95);
+        dir.position.set(8, 16, 12);
+        dir.castShadow = true;
+        this.scene.add(dir);
+
+        const fill = new THREE.DirectionalLight(0x93c5fd, 0.4);
+        fill.position.set(-10, 10, -10);
+        this.scene.add(fill);
+      }
+
+      buildOpticalBench() {
+        // 实验桌面
+        const table = new THREE.Mesh(
+          new THREE.BoxGeometry(34, 0.4, 13),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.85 })
+        );
+        table.position.y = -0.2;
+        table.receiveShadow = true;
+        this.scene.add(table);
+
+        // 双抛光不锈钢横梁（参考实物图双圆杆导轨）
+        const rodMat = new THREE.MeshStandardMaterial({
+          color: 0xe2e8f0,
+          metalness: 0.85,
+          roughness: 0.18
+        });
+        [-0.44, 0.44].forEach(zPos => {
+          const rod = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.14, 0.14, 25.8, 24),
+            rodMat
+          );
+          rod.rotation.z = Math.PI / 2;
+          rod.position.set(0, 0.64, zPos);
+          rod.castShadow = true;
+          rod.receiveShadow = true;
+          this.scene.add(rod);
+        });
+
+        // 前侧黑底白字毫米/厘米刻度尺
+        const rulerBar = new THREE.Mesh(
+          new THREE.BoxGeometry(25.8, 0.36, 0.34),
+          new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.45 })
+        );
+        rulerBar.position.set(0, 0.56, 0.74);
+        this.scene.add(rulerBar);
+
+        const scaleCanvas = document.createElement('canvas');
+        scaleCanvas.width = 4096;
+        scaleCanvas.height = 128;
+        const sctx = scaleCanvas.getContext('2d');
+        sctx.fillStyle = '#111827';
+        sctx.fillRect(0, 0, 4096, 128);
+        sctx.strokeStyle = '#f8fafc';
+        sctx.fillStyle = '#f8fafc';
+        sctx.font = 'bold 34px monospace';
+        sctx.textAlign = 'center';
+
+        for (let mm = 0; mm <= 1000; mm += 2) {
+          const px = 48 + (mm / 1000) * 4000;
+          const isTen = mm % 100 === 0;
+          const isFive = mm % 50 === 0 && !isTen;
+          const isCm = mm % 10 === 0;
+          sctx.lineWidth = isTen ? 4 : isCm ? 2.5 : 1.5;
+          const tickH = isTen ? 48 : isFive ? 36 : isCm ? 26 : 15;
+          sctx.beginPath();
+          sctx.moveTo(px, 0);
+          sctx.lineTo(px, tickH);
+          sctx.stroke();
+          if (isFive || isTen) {
+            sctx.fillText(`${mm / 10}`, px, 96);
+          }
+        }
+        const scaleTex = new THREE.CanvasTexture(scaleCanvas);
+        const scaleStrip = new THREE.Mesh(
+          new THREE.PlaneGeometry(25.8, 0.34),
+          new THREE.MeshBasicMaterial({ map: scaleTex })
+        );
+        scaleStrip.rotation.x = -Math.PI / 2;
+        scaleStrip.position.set(0, 0.745, 0.74);
+        this.scene.add(scaleStrip);
+
+        // 左右灰白色金属支架底座
+        [-12.5, 12.5].forEach(xPos => {
+          const endBlock = new THREE.Mesh(
+            new THREE.BoxGeometry(0.75, 0.56, 1.65),
+            new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.45, roughness: 0.4 })
+          );
+          endBlock.position.set(xPos, 0.58, 0);
+          this.scene.add(endBlock);
+
+          const foot = new THREE.Mesh(
+            new THREE.BoxGeometry(0.95, 0.32, 2.45),
+            new THREE.MeshStandardMaterial({ color: 0xcbd5e1, metalness: 0.4, roughness: 0.5 })
+          );
+          foot.position.set(xPos, 0.16, 0);
+          this.scene.add(foot);
+        });
+      }
+
+      // 跨骑双导轨的灰色滑块底座（带红色指示线与紧固旋钮）
+      createSaddleSlider(postTopY = 1.55, postX = 0) {
+        const g = new THREE.Group();
+
+        const saddle = new THREE.Mesh(
+          new THREE.BoxGeometry(1.05, 0.42, 1.56),
+          new THREE.MeshStandardMaterial({ color: 0x9ca3af, metalness: 0.35, roughness: 0.42 })
+        );
+        saddle.position.y = 0.78;
+        saddle.castShadow = true;
+        saddle.receiveShadow = true;
+        g.add(saddle);
+
+        // 前侧红色刻度指示线
+        const redLine = new THREE.Mesh(
+          new THREE.BoxGeometry(0.035, 0.24, 0.32),
+          new THREE.MeshBasicMaterial({ color: 0xef4444 })
+        );
+        redLine.position.set(0, 0.78, 0.76);
+        g.add(redLine);
+
+        // 紧固螺杆与黑色滚花旋钮
+        const screw = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.05, 0.05, 0.22, 14),
+          new THREE.MeshStandardMaterial({ color: 0xd1d5db, metalness: 0.8, roughness: 0.25 })
+        );
+        screw.rotation.x = Math.PI / 2;
+        screw.position.set(0, 0.82, 0.84);
+        g.add(screw);
+
+        const knob = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.16, 0.16, 0.2, 22),
+          new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.45 })
+        );
+        knob.rotation.x = Math.PI / 2;
+        knob.position.set(0, 0.82, 0.98);
+        g.add(knob);
+
+        // 立柱套筒与收进器材底部的支撑短柱（避免穿出到光源、透镜或光屏内部）
+        const socket = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.14, 0.14, 0.26, 20),
+          new THREE.MeshStandardMaterial({ color: 0x6b7280, metalness: 0.5, roughness: 0.35 })
+        );
+        socket.position.set(postX, 1.08, 0);
+        g.add(socket);
+
+        const postBottomY = 1.08;
+        const postHeight = Math.max(0.14, postTopY - postBottomY);
+        const post = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.062, 0.062, postHeight, 20),
+          new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.85, roughness: 0.18 })
+        );
+        post.position.set(postX, postBottomY + postHeight * 0.5, 0);
+        post.castShadow = true;
+        g.add(post);
+
+        return g;
+      }
+
+      buildSourceAssembly() {
+        // 立柱顶端收进光源电池盒底面 (y = 1.62, x = -0.12) 内部，不露在正面
+        this.sourceGroup = this.createSaddleSlider(1.62, -0.12);
+        this.sourceHead = new THREE.Group();
+        this.sourceHead.position.y = this.AXIS_Y;
+
+        // 乳白色长方形 F 光源塑料电池盒
+        const housingMat = new THREE.MeshStandardMaterial({
+          color: 0xf4f1e6,
+          roughness: 0.48
+        });
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(0.24, 1.38, 0.94),
+          housingMat
+        );
+        box.position.set(-0.12, -0.05, 0);
+        box.castShadow = true;
+        this.sourceHead.add(box);
+
+        // 右侧红黑船型电源开关（面向光源正面时，-Z 为右侧，与左侧的 F 清晰分开）
+        const switchBezel = new THREE.Mesh(
+          new THREE.BoxGeometry(0.06, 0.24, 0.16),
+          new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.5 })
+        );
+        switchBezel.position.set(0.015, -0.06, -0.28);
+        this.sourceHead.add(switchBezel);
+
+        this.switchRockerMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(0.07, 0.17, 0.11),
+          new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.35 })
+        );
+        this.switchRockerMesh.position.set(0.025, -0.06, -0.28);
+        this.switchRockerMesh.rotation.z = -0.18;
+        this.switchRockerMesh.userData.clickRole = 'powerSwitch';
+        this.sourceHead.add(this.switchRockerMesh);
+
+        // 12 颗绿色点阵 LED 灯珠组成的标准正立 "F"（物高 2.0 cm -> 0.50 3D 单位）
+        // 面向光源正面（从 +X 望向 -X）时：+Y 为上，+Z 为左，-Z 为右
+        const h3d = OBJ_HEIGHT_CM * 0.25;
+        const w3d = h3d * 0.58;
+        const zLeft = 0.32 * h3d; // 竖画位于左侧 (+Z)
+        const dz = w3d / 3.0;     // 横画向右 (-Z) 均匀分布 3 格
+        const ledGeo = new THREE.SphereGeometry(0.024, 12, 12);
+        this.ledMat = new THREE.MeshBasicMaterial({ color: 0x22c55e });
+
+        const coords = [];
+        // 左侧竖列 7 颗 LED
+        for (let i = 0; i < 7; i++) {
+          coords.push({ y: (-0.5 + i / 6) * h3d, z: zLeft });
+        }
+        // 顶部横排向右延伸 3 颗 LED（与第 7 颗顶角对齐）
+        for (let j = 1; j <= 3; j++) {
+          coords.push({ y: 0.5 * h3d, z: zLeft - j * dz });
+        }
+        // 中部横排向右延伸 2 颗 LED（与第 4 颗中点对齐）
+        for (let k = 1; k <= 2; k++) {
+          coords.push({ y: 0.0, z: zLeft - k * dz });
+        }
+
+        coords.forEach(pt => {
+          const led = new THREE.Mesh(ledGeo, this.ledMat);
+          led.position.set(0.012, pt.y, pt.z);
+          this.ledMeshes.push(led);
+          this.sourceHead.add(led);
+        });
+
+        // 拖拽碰撞盒
+        this.sourceHitMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.3, 3.0, 1.8),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        this.sourceHitMesh.position.y = 1.6;
+        this.sourceHitMesh.userData.dragRole = 'source';
+        this.sourceGroup.add(this.sourceHitMesh);
+
+        this.sourceGroup.add(this.sourceHead);
+        this.scene.add(this.sourceGroup);
+      }
+
+      buildLensAssembly() {
+        // 立柱顶端收进黑框镜座底部套管 (y = 1.55) 内部，不穿入镜片
+        this.lensGroup = this.createSaddleSlider(1.55, 0);
+
+        // 黑色金属镜框
+        const frameMat = new THREE.MeshStandardMaterial({
+          color: 0x18181b,
+          metalness: 0.65,
+          roughness: 0.32
+        });
+
+        const outerRim = new THREE.Mesh(
+          new THREE.TorusGeometry(this.LENS_R, 0.052, 24, 64),
+          frameMat
+        );
+        outerRim.rotation.y = Math.PI / 2;
+        outerRim.position.y = this.AXIS_Y;
+        outerRim.castShadow = true;
+        this.lensGroup.add(outerRim);
+
+        const stem = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.08, 0.09, 0.24, 18),
+          frameMat
+        );
+        stem.position.y = this.AXIS_Y - this.LENS_R - 0.08;
+        this.lensGroup.add(stem);
+
+        // 3D 双凸透镜旋转体玻璃模型
+        const glassR = this.LENS_R - 0.024;
+        const edgeHalfT = 0.025;
+        const centerBulge = 0.115;
+        const steps = 28;
+        const lathePts = [];
+
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const r = t * glassR;
+          const halfT = edgeHalfT + centerBulge * (1 - t * t);
+          lathePts.push(new THREE.Vector2(r, halfT));
+        }
+        for (let i = steps; i >= 0; i--) {
+          const t = i / steps;
+          const r = t * glassR;
+          const halfT = edgeHalfT + centerBulge * (1 - t * t);
+          lathePts.push(new THREE.Vector2(r, -halfT));
+        }
+
+        const biconvexGeo = new THREE.LatheGeometry(lathePts, 64);
+        biconvexGeo.rotateZ(-Math.PI / 2);
+
+        this.lensUniforms = {
+          uFocal: { value: state.benchFocal },
+          uObjDist: { value: 15.0 },
+          uAxisY: { value: this.AXIS_Y },
+          uObjH: { value: OBJ_HEIGHT_CM * 0.25 },
+          uLensR: { value: glassR },
+          uPowerOn: { value: 1.0 }
+        };
+
+        // 真实感全场景折射凸透镜着色器（含枕形畸变、边缘色散、光源盒与开关折射、焦点模糊绿光）
+        const lensShaderMat = new THREE.ShaderMaterial({
+          uniforms: this.lensUniforms,
+          transparent: true,
+          depthWrite: false,
+          side: THREE.DoubleSide,
+          vertexShader: `
+            varying vec3 vWorldPos;
+            varying vec3 vWorldNormal;
+            void main() {
+              vec4 wp = modelMatrix * vec4(position, 1.0);
+              vWorldPos = wp.xyz;
+              vWorldNormal = normalize(mat3(modelMatrix) * normal);
+              gl_Position = projectionMatrix * viewMatrix * wp;
+            }
+          `,
+          fragmentShader: `
+            uniform float uFocal;
+            uniform float uObjDist;
+            uniform float uAxisY;
+            uniform float uObjH;
+            uniform float uLensR;
+            uniform float uPowerOn;
+            varying vec3 vWorldPos;
+            varying vec3 vWorldNormal;
+
+            float sampleDotF(vec2 p, float h, float extraBlur) {
+              float dotR = h * (0.056 + extraBlur * 0.22);
+              float w = h * 0.58;
+              float zLeft = 0.32 * h;
+              float dz = w / 3.0;
+              float acc = 0.0;
+              // 左侧竖列 7 颗 LED (+Z 为左)
+              for (int i = 0; i < 7; i++) {
+                float yn = -0.50 + float(i) / 6.0;
+                vec2 d = p - vec2(yn * h, zLeft);
+                acc += exp(-dot(d, d) / (dotR * dotR * 1.45));
+              }
+              // 顶部横排向右 (-Z) 延伸 3 颗 LED
+              for (int j = 1; j <= 3; j++) {
+                vec2 d = p - vec2(0.50 * h, zLeft - float(j) * dz);
+                acc += exp(-dot(d, d) / (dotR * dotR * 1.45));
+              }
+              // 中部横排向右 (-Z) 延伸 2 颗 LED
+              for (int k = 1; k <= 2; k++) {
+                vec2 d = p - vec2(0.0, zLeft - float(k) * dz);
+                acc += exp(-dot(d, d) / (dotR * dotR * 1.45));
+              }
+              return clamp(acc, 0.0, 1.15);
+            }
+
+            vec3 traceRefractedScene(vec2 pLens, vec2 slopeIn, float fEff, float u3d, float focusBlur) {
+              vec2 slopeOut = slopeIn + pLens / max(0.05, fEff);
+              vec2 pObj = pLens - u3d * slopeOut;
+
+              // 1. 背景：实验台与双不锈钢横梁、黑色刻度尺
+              vec3 bg = vec3(0.82, 0.86, 0.90);
+              float worldYObj = uAxisY + pObj.x;
+              if (worldYObj < 0.95) {
+                bg = vec3(0.74, 0.79, 0.85);
+                float dRod1 = length(vec2(worldYObj - 0.64, pObj.y + 0.44));
+                float dRod2 = length(vec2(worldYObj - 0.64, pObj.y - 0.44));
+                if (dRod1 < 0.16 || dRod2 < 0.16) {
+                  bg = vec3(0.91, 0.94, 0.97);
+                }
+                if (pObj.y > 0.56 && pObj.y < 0.96 && worldYObj > 0.35 && worldYObj < 0.78) {
+                  bg = vec3(0.11, 0.12, 0.14);
+                }
+              }
+
+              // 2. 乳白色 F 光源塑料外壳
+              vec2 boxCenter = vec2(-0.05, 0.0);
+              vec2 boxHalf = vec2(0.69, 0.47);
+              vec2 q = abs(pObj - boxCenter) - boxHalf;
+              float boxSdf = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+              float boxMask = 1.0 - smoothstep(-0.02 - focusBlur * 0.18, 0.02 + focusBlur * 0.18, boxSdf);
+
+              float edgeShade = smoothstep(0.0, -0.08, boxSdf);
+              vec3 housingCol = mix(vec3(0.84, 0.82, 0.76), vec3(0.96, 0.94, 0.89), edgeShade);
+
+              // 右侧红黑船型电源开关 (-Z 侧，即 pObj.y = -0.28)
+              vec2 swDiff = abs(pObj - vec2(-0.06, -0.28));
+              float bezelMask = (1.0 - smoothstep(0.11, 0.13 + focusBlur * 0.08, swDiff.x))
+                              * (1.0 - smoothstep(0.07, 0.09 + focusBlur * 0.08, swDiff.y));
+              float redMask = (1.0 - smoothstep(0.075, 0.09 + focusBlur * 0.06, swDiff.x))
+                            * (1.0 - smoothstep(0.045, 0.06 + focusBlur * 0.06, swDiff.y));
+              housingCol = mix(housingCol, vec3(0.10, 0.10, 0.12), bezelMask * (1.0 - focusBlur * 0.6));
+              housingCol = mix(housingCol, vec3(0.86, 0.16, 0.16), redMask * (1.0 - focusBlur * 0.6));
+
+              vec3 sceneCol = mix(bg, housingCol, boxMask);
+
+              // 3. 绿色点阵 LED "F" 与焦点模糊亮光
+              if (uPowerOn > 0.5) {
+                float fDots = sampleDotF(pObj, uObjH, focusBlur);
+                vec2 fCenter = vec2(0.0, 0.14 * uObjH);
+                float broadGlow = exp(-dot(pObj - fCenter, pObj - fCenter) / (uObjH * uObjH * (0.55 + focusBlur * 1.45)));
+                float ledIntensity = mix(fDots, broadGlow * 0.92, focusBlur * 0.92);
+                vec3 ledCoreCol = mix(vec3(0.08, 0.92, 0.42), vec3(0.85, 1.0, 0.90), clamp(fDots * (1.0 - focusBlur), 0.0, 1.0));
+                sceneCol = mix(sceneCol, ledCoreCol, clamp(ledIntensity, 0.0, 1.0));
+                sceneCol += vec3(0.04, 0.24, 0.11) * broadGlow * 0.45;
+              }
+
+              return sceneCol;
+            }
+
+            void main() {
+              vec2 radialYZ = vec2(vWorldPos.y - uAxisY, vWorldPos.z);
+              float rNorm = clamp(length(radialYZ) / uLensR, 0.0, 1.0);
+
+              vec3 N = normalize(vWorldNormal);
+              if (!gl_FrontFacing) N = -N;
+              vec3 V = normalize(cameraPosition - vWorldPos);
+              vec3 L = normalize(vec3(0.45, 0.85, 0.55));
+
+              float fresnel = pow(1.0 - max(dot(N, V), 0.0), 2.5) * 0.45;
+              float rimGreen = pow(rNorm, 2.6) * 0.36;
+              vec3 H = normalize(L + V);
+              float spec = pow(max(dot(N, H), 0.0), 48.0) * 0.55;
+
+              vec3 rayDir = -V;
+
+              if (rayDir.x < -0.10) {
+                float f3d = uFocal * 0.25;
+                float u3d = uObjDist * 0.25;
+
+                // 球面枕形畸变（边缘略增强折射弯曲）
+                float spherAberr = 1.0 - 0.09 * rNorm * rNorm;
+                vec2 slopeIn = rayDir.yz / rayDir.x;
+
+                // 物体位于焦点上 (u ≈ f) 时，透镜内看不清形状，只有模糊绿光
+                float focusBlur = 1.0 - smoothstep(0.15, 0.95, abs(uObjDist - uFocal));
+
+                // 轻微光学色散（红/绿/蓝通道焦距微差）
+                float colR = traceRefractedScene(radialYZ, slopeIn, f3d * spherAberr * 1.015, u3d, focusBlur).r;
+                float colG = traceRefractedScene(radialYZ, slopeIn, f3d * spherAberr, u3d, focusBlur).g;
+                float colB = traceRefractedScene(radialYZ, slopeIn, f3d * spherAberr * 0.985, u3d, focusBlur).b;
+
+                vec3 refracted = vec3(colR, colG, colB);
+                // 玻璃本体与边缘翠绿内反射光环
+                refracted = mix(refracted, vec3(0.75, 0.93, 0.86), 0.12 + fresnel * 0.45);
+                refracted += vec3(0.06, 0.35, 0.22) * rimGreen + vec3(spec);
+
+                float alpha = clamp(0.86 + fresnel * 0.14, 0.86, 0.98);
+                gl_FragColor = vec4(refracted, alpha);
+              } else {
+                vec3 glassCol = mix(vec3(0.78, 0.92, 0.88), vec3(0.18, 0.52, 0.38), rNorm * 0.65) + vec3(spec);
+                float alpha = clamp(0.32 + fresnel + rimGreen + spec * 0.5, 0.32, 0.82);
+                gl_FragColor = vec4(glassCol, alpha);
+              }
+            }
+          `
+        });
+
+        this.lensGlassMesh = new THREE.Mesh(biconvexGeo, lensShaderMat);
+        this.lensGlassMesh.position.y = this.AXIS_Y;
+        this.lensGroup.add(this.lensGlassMesh);
+
+        this.scene.add(this.lensGroup);
+      }
+
+      buildScreenAssembly() {
+        // 立柱顶端收进毛玻璃屏底槽 (y = 1.24) 内部，不穿入屏面
+        this.screenGroup = this.createSaddleSlider(1.24, 0);
+        this.screenHead = new THREE.Group();
+        this.screenHead.position.y = this.AXIS_Y;
+
+        // 浅灰半透明薄型底座卡槽（弱化两侧竖条高度与颜色，避免遮挡与视觉干扰）
+        const uMat = new THREE.MeshStandardMaterial({
+          color: 0x94a3b8,
+          transparent: true,
+          opacity: 0.45,
+          roughness: 0.5
+        });
+        const uBase = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 1.32), uMat);
+        uBase.position.y = -1.10;
+        this.screenHead.add(uBase);
+
+        [-0.64, 0.64].forEach(zPos => {
+          const uArm = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.32, 0.04), uMat);
+          uArm.position.set(0, -0.92, zPos);
+          this.screenHead.add(uArm);
+        });
+
+        // 可拆卸的半透明淡青白色毛玻璃屏面板（内部无任何黑线）
+        this.screenPanelGroup = new THREE.Group();
+
+        const glassSlab = new THREE.Mesh(
+          new THREE.BoxGeometry(0.055, 2.12, 1.24),
+          new THREE.MeshStandardMaterial({
+            color: 0xd1fae5,
+            transparent: true,
+            opacity: 0.36,
+            roughness: 0.25
+          })
+        );
+        this.screenPanelGroup.add(glassSlab);
+
+        this.screenCanvas = document.createElement('canvas');
+        this.screenCanvas.width = 256;
+        this.screenCanvas.height = 340;
+        this.screenTexture = new THREE.CanvasTexture(this.screenCanvas);
+
+        const screenFace = new THREE.Mesh(
+          new THREE.PlaneGeometry(1.24, 2.12),
+          new THREE.MeshBasicMaterial({
+            map: this.screenTexture,
+            transparent: true,
+            side: THREE.DoubleSide
+          })
+        );
+        screenFace.rotation.y = -Math.PI / 2;
+        screenFace.position.x = -0.03;
+        this.screenPanelGroup.add(screenFace);
+
+        this.screenHead.add(this.screenPanelGroup);
+
+        // 拖拽碰撞盒
+        this.screenHitMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.2, 3.0, 1.8),
+          new THREE.MeshBasicMaterial({ visible: false })
+        );
+        this.screenHitMesh.position.y = 1.6;
+        this.screenHitMesh.userData.dragRole = 'screen';
+        this.screenGroup.add(this.screenHitMesh);
+
+        this.screenGroup.add(this.screenHead);
+        this.scene.add(this.screenGroup);
+
+        // 拆卸后平放在实验桌旁的毛玻璃板
+        this.detachedGlassMesh = new THREE.Mesh(
+          new THREE.BoxGeometry(1.24, 0.055, 2.12),
+          new THREE.MeshStandardMaterial({
+            color: 0xd1fae5,
+            transparent: true,
+            opacity: 0.55,
+            roughness: 0.25
+          })
+        );
+        this.detachedGlassMesh.position.set(5.5, 0.035, 2.65);
+        this.detachedGlassMesh.rotation.y = 0.22;
+        this.detachedGlassMesh.visible = false;
+        this.scene.add(this.detachedGlassMesh);
+      }
+
+      createFocalMarker(labelText, isPrimary) {
+        const group = new THREE.Group();
+        const accentHex = isPrimary ? 0xfcd34d : 0x7dd3fc;
+        const accentCss = isPrimary ? '#fcd34d' : '#7dd3fc';
+        const borderCss = isPrimary ? 'rgba(252, 211, 77, 0.55)' : 'rgba(125, 211, 252, 0.45)';
+
+        // 1. 精致微光核心小点（取代原先突兀的大黄球）
+        const coreDot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.026, 16, 16),
+          new THREE.MeshBasicMaterial({ color: accentHex })
+        );
+        group.add(coreDot);
+
+        // 2. 柔和外圈光环
+        const haloRing = new THREE.Mesh(
+          new THREE.RingGeometry(0.042, 0.056, 24),
+          new THREE.MeshBasicMaterial({
+            color: accentHex,
+            transparent: true,
+            opacity: 0.48,
+            side: THREE.DoubleSide
+          })
+        );
+        group.add(haloRing);
+
+        // 3. 纤细垂直定位刻度线
+        const tickGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(0, 0.06, 0),
+          new THREE.Vector3(0, -0.22, 0)
+        ]);
+        const tickLine = new THREE.Line(
+          tickGeo,
+          new THREE.LineBasicMaterial({
+            color: accentHex,
+            transparent: true,
+            opacity: 0.45
+          })
+        );
+        group.add(tickLine);
+
+        // 4. 高清半透明磨砂胶囊铭牌（始终朝向镜头，清晰标注 F 与 2F）
+        const badgeCanvas = document.createElement('canvas');
+        badgeCanvas.width = 128;
+        badgeCanvas.height = 64;
+        const bctx = badgeCanvas.getContext('2d');
+
+        bctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        bctx.beginPath();
+        bctx.roundRect(18, 12, 92, 40, 20);
+        bctx.fill();
+
+        bctx.strokeStyle = borderCss;
+        bctx.lineWidth = 3;
+        bctx.stroke();
+
+        bctx.fillStyle = accentCss;
+        bctx.font = 'bold 26px Inter, sans-serif';
+        bctx.textAlign = 'center';
+        bctx.textBaseline = 'middle';
+        bctx.fillText(labelText, 64, 33);
+
+        const badgeTex = new THREE.CanvasTexture(badgeCanvas);
+        const badgeSprite = new THREE.Sprite(
+          new THREE.SpriteMaterial({
+            map: badgeTex,
+            transparent: true,
+            depthTest: false
+          })
+        );
+        badgeSprite.scale.set(0.46, 0.23, 1);
+        badgeSprite.position.set(0, -0.34, 0);
+        group.add(badgeSprite);
+
+        return group;
+      }
+
+      buildHelperRays() {
+        const axisGeo = new THREE.BufferGeometry().setFromPoints([
+          new THREE.Vector3(-12.5, this.AXIS_Y, 0),
+          new THREE.Vector3(1.5, this.AXIS_Y, 0)
+        ]);
+        const axisMat = new THREE.LineDashedMaterial({
+          color: 0x64748b,
+          dashSize: 0.25,
+          gapSize: 0.18
+        });
+        this.axisLine = new THREE.Line(axisGeo, axisMat);
+        this.axisLine.frustumCulled = false;
+        this.axisLine.computeLineDistances();
+        this.scene.add(this.axisLine);
+
+        const markerSpecs = [
+          { text: '2F', primary: false },
+          { text: 'F', primary: true },
+          { text: 'F', primary: true },
+          { text: '2F', primary: false }
+        ];
+        markerSpecs.forEach(spec => {
+          const marker = this.createFocalMarker(spec.text, spec.primary);
+          this.focalMarkers.push(marker);
+          this.scene.add(marker);
+        });
+
+        for (let i = 0; i < 3; i++) {
+          const isVirtualExt = i === 2;
+          const lineMat = isVirtualExt
+            ? new THREE.LineDashedMaterial({ color: 0x38bdf8, dashSize: 0.2, gapSize: 0.15 })
+            : new THREE.LineBasicMaterial({ color: 0x4ade80 });
+          const geo = new THREE.BufferGeometry().setFromPoints([
+            new THREE.Vector3(0, this.AXIS_Y, 0),
+            new THREE.Vector3(0, this.AXIS_Y, 0),
+            new THREE.Vector3(0, this.AXIS_Y, 0)
+          ]);
+          const line = new THREE.Line(geo, lineMat);
+          line.frustumCulled = false;
+          this.rayLines.push(line);
+          this.scene.add(line);
+        }
+
+        // 光线打在毛玻璃屏前表面时的落点光斑
+        for (let i = 0; i < 2; i++) {
+          const hitDot = new THREE.Mesh(
+            new THREE.SphereGeometry(0.042, 12, 12),
+            new THREE.MeshBasicMaterial({ color: 0x86efac })
+          );
+          hitDot.visible = false;
+          this.rayHitDots.push(hitDot);
+          this.scene.add(hitDot);
+        }
+      }
+
+      update3DScreenImage(u, f, scrPos) {
+        const ctx = this.screenCanvas.getContext('2d');
+        const w = this.screenCanvas.width;
+        const h = this.screenCanvas.height;
+
+        // 纯净淡青白色半透明磨砂底色（内部无任何黑线）
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = 'rgba(236, 253, 245, 0.72)';
+        ctx.fillRect(0, 0, w, h);
+
+        if (!state.benchSourceOn) {
+          this.screenTexture.needsUpdate = true;
+          return;
+        }
+
+        const cx = w * 0.5;
+        const cy = h * 0.5;
+        const pxPerCm = 30;
+
+        if (u > f + 0.35) {
+          const vIdeal = (u * f) / (u - f);
+          const vActual = scrPos - LENS_CENTER_CM;
+          const diff = Math.abs(vActual - vIdeal);
+          const mag = vIdeal / u;
+          const imgPxH = OBJ_HEIGHT_CM * mag * pxPerCm;
+          const nearFocusExtra = Math.max(0, (1.4 - (u - f)) * 7);
+          const blurPx = Math.min(24, diff * 2.3 + nearFocusExtra);
+          const alpha = Math.max(0.24, 1 - diff / 14);
+
+          drawDotMatrixF(ctx, cx, cy, imgPxH, true, alpha, blurPx);
+        } else {
+          // 物体位于焦点上 (u = f) 或焦距以内 (u < f)：屏上只能看到模糊绿光
+          const scrDist = Math.max(2.0, scrPos - LENS_CENTER_CM);
+          const glowR = Math.min(w * 0.58, 52 + scrDist * 1.1);
+          const alpha = Math.max(0.45, 0.88 - scrDist * 0.007);
+          const grad = ctx.createRadialGradient(cx, cy, 4, cx, cy, glowR);
+          grad.addColorStop(0, `rgba(220, 252, 231, ${alpha})`);
+          grad.addColorStop(0.45, `rgba(34, 197, 94, ${alpha * 0.78})`);
+          grad.addColorStop(0.85, `rgba(22, 163, 74, ${alpha * 0.28})`);
+          grad.addColorStop(1, 'rgba(236, 253, 245, 0)');
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        this.screenTexture.needsUpdate = true;
+      }
+
+      updatePhysics() {
+        const srcPos = state.benchSrcPos;
+        const scrPos = state.benchScrPos;
+        const f = state.benchFocal;
+        const u = LENS_CENTER_CM - srcPos;
+        const showRays = state.benchShowRays;
+        const screenRemoved = state.benchScreenRemoved;
+        const powerOn = state.benchSourceOn;
+
+        const srcX = this.cmToX(srcPos);
+        const scrX = this.cmToX(scrPos);
+
+        this.sourceGroup.position.x = srcX;
+        this.screenGroup.position.x = scrX;
+
+        // 电源开关与 LED 灯珠亮灭同步
+        if (this.ledMat) {
+          this.ledMat.color.setHex(powerOn ? 0x22c55e : 0x1e293b);
+        }
+        if (this.switchRockerMesh) {
+          this.switchRockerMesh.rotation.z = powerOn ? -0.18 : 0.18;
+        }
+
+        // 毛玻璃屏拆卸状态同步（U 型底座留在滑块上，毛玻璃板移至实验桌旁）
+        if (this.screenPanelGroup) {
+          this.screenPanelGroup.visible = !screenRemoved;
+        }
+        if (this.detachedGlassMesh) {
+          this.detachedGlassMesh.visible = screenRemoved;
+        }
+
+        // 更新凸透镜着色器参数
+        if (this.lensUniforms) {
+          this.lensUniforms.uFocal.value = f;
+          this.lensUniforms.uObjDist.value = u;
+          this.lensUniforms.uPowerOn.value = powerOn ? 1.0 : 0.0;
+        }
+        if (this.lensGlassMesh) {
+          this.lensGlassMesh.scale.x = f === 5.0 ? 1.25 : 0.72;
+        }
+
+        // 更新 3D 毛玻璃屏画面
+        this.update3DScreenImage(u, f, scrPos);
+
+        // 主光轴虚线（延伸至毛玻璃屏前表面截止，不穿过屏面）
+        const glassFrontX = scrX - 0.032;
+        if (this.axisLine) {
+          this.axisLine.visible = showRays;
+          const axisEndX = screenRemoved ? 12.5 : Math.max(glassFrontX, 0.3);
+          this.axisLine.geometry.setFromPoints([
+            new THREE.Vector3(-12.5, this.AXIS_Y, 0),
+            new THREE.Vector3(axisEndX, this.AXIS_Y, 0)
+          ]);
+          this.axisLine.computeLineDistances();
+        }
+
+        // 焦点 F 与 2F 标记（在毛玻璃屏前表面处避让以免穿模）
+        const mults = [-2, -1, 1, 2];
+        this.focalMarkers.forEach((m, idx) => {
+          const mx = this.cmToX(50.0 + mults[idx] * f);
+          const overlapsScreen = !screenRemoved && Math.abs(mx - scrX) < 0.08;
+          m.visible = showRays && !overlapsScreen;
+          m.position.set(mx, this.AXIS_Y, 0);
+        });
+
+        // 辅助几何光路（延伸直至打在毛玻璃玻璃板上）
+        const topObjY = this.AXIS_Y + (OBJ_HEIGHT_CM * 0.25) * 0.5;
+        const f3d = f * 0.25;
+        const stopX = screenRemoved ? 12.2 : Math.max(glassFrontX, 0.3);
+        let hitY0 = null;
+        let hitY1 = null;
+
+        if (!showRays || !powerOn) {
+          this.rayLines.forEach(l => { l.visible = false; });
+        } else if (Math.abs(u - f) < 0.35) {
+          const slope = -(topObjY - this.AXIS_Y) / f3d;
+          hitY0 = topObjY + slope * stopX;
+          hitY1 = this.AXIS_Y + slope * stopX;
+
+          this.rayLines[0].visible = true;
+          this.rayLines[0].geometry.setFromPoints([
+            new THREE.Vector3(srcX, topObjY, 0),
+            new THREE.Vector3(0, topObjY, 0),
+            new THREE.Vector3(stopX, hitY0, 0)
+          ]);
+          this.rayLines[1].visible = true;
+          this.rayLines[1].geometry.setFromPoints([
+            new THREE.Vector3(srcX, topObjY, 0),
+            new THREE.Vector3(0, this.AXIS_Y, 0),
+            new THREE.Vector3(stopX, hitY1, 0)
+          ]);
+          this.rayLines[2].visible = false;
+        } else if (u > f) {
+          const v = (u * f) / (u - f);
+          const imgX = this.cmToX(50.0 + v);
+          const mag = v / u;
+          const imgTipY = this.AXIS_Y - (OBJ_HEIGHT_CM * 0.25) * 0.5 * mag;
+          const t1 = stopX / Math.max(0.01, imgX);
+          hitY0 = topObjY + t1 * (imgTipY - topObjY);
+          hitY1 = this.AXIS_Y + t1 * (imgTipY - this.AXIS_Y);
+
+          this.rayLines[0].visible = true;
+          this.rayLines[0].geometry.setFromPoints([
+            new THREE.Vector3(srcX, topObjY, 0),
+            new THREE.Vector3(0, topObjY, 0),
+            new THREE.Vector3(stopX, hitY0, 0)
+          ]);
+          this.rayLines[1].visible = true;
+          this.rayLines[1].geometry.setFromPoints([
+            new THREE.Vector3(srcX, topObjY, 0),
+            new THREE.Vector3(0, this.AXIS_Y, 0),
+            new THREE.Vector3(stopX, hitY1, 0)
+          ]);
+          this.rayLines[2].visible = false;
+        } else {
+          const vAbs = (u * f) / (f - u);
+          const virtX = this.cmToX(50.0 - vAbs);
+          const mag = vAbs / u;
+          const virtTopY = this.AXIS_Y + (OBJ_HEIGHT_CM * 0.25) * 0.5 * mag;
+
+          const slope1 = -(topObjY - this.AXIS_Y) / f3d;
+          const slope2 = (this.AXIS_Y - topObjY) / Math.max(0.05, -srcX);
+          hitY0 = topObjY + slope1 * stopX;
+          hitY1 = this.AXIS_Y + slope2 * stopX;
+
+          this.rayLines[0].visible = true;
+          this.rayLines[0].geometry.setFromPoints([
+            new THREE.Vector3(srcX, topObjY, 0),
+            new THREE.Vector3(0, topObjY, 0),
+            new THREE.Vector3(stopX, hitY0, 0)
+          ]);
+          this.rayLines[1].visible = true;
+          this.rayLines[1].geometry.setFromPoints([
+            new THREE.Vector3(srcX, topObjY, 0),
+            new THREE.Vector3(0, this.AXIS_Y, 0),
+            new THREE.Vector3(stopX, hitY1, 0)
+          ]);
+          this.rayLines[2].visible = true;
+          this.rayLines[2].geometry.setFromPoints([
+            new THREE.Vector3(0, topObjY, 0),
+            new THREE.Vector3(virtX, virtTopY, 0),
+            new THREE.Vector3(0, this.AXIS_Y, 0)
+          ]);
+          this.rayLines[2].computeLineDistances();
+        }
+
+        // 更新毛玻璃屏表面上的光线落点光斑（落点在玻璃板范围内时显示）
+        const hitYs = [hitY0, hitY1];
+        this.rayHitDots.forEach((dot, idx) => {
+          const hy = hitYs[idx];
+          const onGlass = showRays && powerOn && !screenRemoved && hy !== null && Math.abs(hy - this.AXIS_Y) <= 1.06;
+          dot.visible = onGlass;
+          if (onGlass) {
+            dot.position.set(glassFrontX - 0.004, hy, 0);
+          }
+        });
+      }
+
+      bindEvents() {
+        const dom = this.renderer.domElement;
+
+        const updatePointer = e => {
+          const rect = dom.getBoundingClientRect();
+          const cx = e.touches ? e.touches[0].clientX : e.clientX;
+          const cy = e.touches ? e.touches[0].clientY : e.clientY;
+          this.pointer.x = ((cx - rect.left) / rect.width) * 2 - 1;
+          this.pointer.y = -((cy - rect.top) / rect.height) * 2 + 1;
+          return { cx, cy };
+        };
+
+        const onDown = e => {
+          const { cx, cy } = updatePointer(e);
+          this.downPos = { x: cx, y: cy };
+          this.lastPointer = { x: cx, y: cy };
+          this.movedDistance = 0;
+
+          this.raycaster.setFromCamera(this.pointer, this.camera);
+
+          // 1. 检测是否点击了光源电源开关
+          const swHits = this.raycaster.intersectObject(this.switchRockerMesh, false);
+          if (swHits.length > 0) {
+            toggleSourcePower();
+            return;
+          }
+
+          // 2. 检测是否拖拽光源滑块或光屏滑块
+          const dragTargets = [this.sourceHitMesh, this.screenHitMesh];
+          const hits = this.raycaster.intersectObjects(dragTargets, false);
+
+          if (hits.length > 0) {
+            const role = hits[0].object.userData.dragRole;
+            this.dragTarget = role;
+
+            const camDir = new THREE.Vector3();
+            this.camera.getWorldDirection(camDir);
+            camDir.y = 0;
+            if (camDir.lengthSq() < 0.001) camDir.set(0, 0, -1);
+            camDir.normalize();
+            this.dragPlane.setFromNormalAndCoplanarPoint(camDir, new THREE.Vector3(0, this.AXIS_Y, 0));
+
+            const intersectPt = new THREE.Vector3();
+            if (this.raycaster.ray.intersectPlane(this.dragPlane, intersectPt)) {
+              const curX = role === 'source' ? this.sourceGroup.position.x : this.screenGroup.position.x;
+              this.dragOffsetX = curX - intersectPt.x;
+            } else {
+              this.dragOffsetX = 0;
+            }
+          } else {
+            this.dragTarget = 'orbit';
+          }
+        };
+
+        const onMove = e => {
+          const { cx, cy } = updatePointer(e);
+          this.movedDistance += Math.hypot(cx - this.lastPointer.x, cy - this.lastPointer.y);
+
+          if (!this.dragTarget) {
+            this.raycaster.setFromCamera(this.pointer, this.camera);
+            const interactiveObjs = [this.switchRockerMesh, this.sourceHitMesh, this.screenHitMesh];
+            if (this.screenPanelGroup.visible) interactiveObjs.push(this.screenPanelGroup.children[1]);
+            if (this.detachedGlassMesh.visible) interactiveObjs.push(this.detachedGlassMesh);
+            const hits = this.raycaster.intersectObjects(interactiveObjs, false);
+            dom.style.cursor = hits.length > 0 ? 'pointer' : 'grab';
+            return;
+          }
+
+          e.preventDefault();
+          if (this.dragTarget === 'source' || this.dragTarget === 'screen') {
+            this.raycaster.setFromCamera(this.pointer, this.camera);
+            const intersectPt = new THREE.Vector3();
+            if (this.raycaster.ray.intersectPlane(this.dragPlane, intersectPt)) {
+              const rawCm = this.xToCm(intersectPt.x + this.dragOffsetX);
+              const snappedCm = Math.round(rawCm * 2) / 2;
+              if (this.dragTarget === 'source') {
+                setSourcePos(Math.max(15.0, Math.min(47.5, snappedCm)));
+              } else {
+                setScreenPos(Math.max(52.0, Math.min(98.0, snappedCm)));
+              }
+            }
+          } else if (this.dragTarget === 'orbit') {
+            const dx = cx - this.lastPointer.x;
+            const dy = cy - this.lastPointer.y;
+            this.lastPointer = { x: cx, y: cy };
+            this.spherical.theta -= dx * 0.0075;
+            this.spherical.phi = Math.max(0.18, Math.min(Math.PI * 0.48, this.spherical.phi - dy * 0.0075));
+            this.updateCameraFromSpherical();
+          }
+        };
+
+        const onUp = () => {
+          // 若为原地轻点且点中毛玻璃屏（支架上或桌面上），触发拆卸/装回
+          if (this.movedDistance < 6) {
+            this.raycaster.setFromCamera(this.pointer, this.camera);
+            const glassTargets = [];
+            if (this.screenPanelGroup.visible) glassTargets.push(this.screenPanelGroup.children[1]);
+            if (this.detachedGlassMesh.visible) glassTargets.push(this.detachedGlassMesh);
+            const glassHits = this.raycaster.intersectObjects(glassTargets, false);
+            if (glassHits.length > 0) {
+              toggleBenchScreen();
+            }
+          }
+          this.dragTarget = null;
+          dom.style.cursor = 'grab';
+        };
+
+        const onWheel = e => {
+          e.preventDefault();
+          this.spherical.radius = Math.max(2.1, Math.min(28.0, this.spherical.radius + e.deltaY * 0.012));
+          this.updateCameraFromSpherical();
+        };
+
+        dom.addEventListener('mousedown', onDown);
+        window.addEventListener('mousemove', onMove);
+        window.addEventListener('mouseup', onUp);
+        dom.addEventListener('touchstart', onDown, { passive: false });
+        window.addEventListener('touchmove', onMove, { passive: false });
+        window.addEventListener('touchend', onUp);
+        dom.addEventListener('wheel', onWheel, { passive: false });
+      }
+
+      resize() {
+        const w = this.container.clientWidth;
+        const h = this.container.clientHeight;
+        if (w === 0 || h === 0) return;
+        this.camera.aspect = w / h;
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(w, h);
+      }
+
+      render() {
+        this.renderer.render(this.scene, this.camera);
+      }
+    }
+
+    function initBench3D() {
+      const container = document.getElementById('threeContainer');
+      if (!container || typeof THREE === 'undefined') return;
+      try {
+        bench3D = new ConvexBench3D(container);
+        const animate = () => {
+          requestAnimationFrame(animate);
+          if (bench3D) {
+            bench3D.render();
+          }
+        };
+        animate();
+      } catch (err) {
+        console.error('3D 初始化异常:', err);
+      }
+    }
+
+    // ==================== 界面联动与控制函数 ====================
+    function syncBenchUI() {
+      const u = LENS_CENTER_CM - state.benchSrcPos;
+      const v = state.benchScrPos - LENS_CENTER_CM;
+
+      document.getElementById('ctrl-src-slider').value = state.benchSrcPos;
+      document.getElementById('ctrl-scr-slider').value = state.benchScrPos;
+
+      const powerEl = document.getElementById('hud-power');
+      if (powerEl) {
+        powerEl.textContent = state.benchSourceOn ? '已通电（绿光 F）' : '已断电（关闭）';
+        powerEl.className = state.benchSourceOn ? 'text-emerald-400' : 'text-rose-400';
+      }
+
+      const scrStateEl = document.getElementById('hud-scr-state');
+      if (scrStateEl) {
+        scrStateEl.textContent = state.benchScreenRemoved ? '已拆卸（平放桌旁）' : '已装在 U 型座上';
+        scrStateEl.className = state.benchScreenRemoved ? 'text-amber-300' : 'text-cyan-300';
+      }
+
+      const refSpan = document.getElementById('hud-ref-span');
+      if (refSpan) {
+        refSpan.classList.toggle('hidden', !state.showRefReadings);
+        refSpan.textContent = state.benchScreenRemoved
+          ? `参考：光源 ${state.benchSrcPos.toFixed(1)}cm (u=${u.toFixed(1)}) | 光屏已拆卸`
+          : `参考：光源 ${state.benchSrcPos.toFixed(1)}cm (u=${u.toFixed(1)}) | 光屏 ${state.benchScrPos.toFixed(1)}cm (v=${v.toFixed(1)})`;
+      }
+
+      drawRulerLoupe('srcLoupeCanvas', state.benchSrcPos, '#3b82f6', false);
+      drawRulerLoupe('scrLoupeCanvas', state.benchScrPos, '#10b981', state.benchScreenRemoved);
+
+      if (bench3D) bench3D.updatePhysics();
+      drawObsCanvas();
+    }
+
+    function setSourcePos(cm) {
+      state.benchSrcPos = Math.max(15.0, Math.min(47.5, cm));
+      syncBenchUI();
+    }
+
+    function nudgeSource(delta) {
+      setSourcePos(state.benchSrcPos + delta);
+    }
+
+    function setScreenPos(cm) {
+      state.benchScrPos = Math.max(52.0, Math.min(98.0, cm));
+      syncBenchUI();
+    }
+
+    function nudgeScreen(delta) {
+      setScreenPos(state.benchScrPos + delta);
+    }
+
+    function toggleSourcePower() {
+      state.benchSourceOn = !state.benchSourceOn;
+      showToast(state.benchSourceOn ? '电源已开启：绿色点阵 F 光源点亮。' : '电源已关闭：F 光源熄灭。');
+      syncBenchUI();
+    }
+
+    function applyPresetU(uVal) {
+      state.benchSrcPos = LENS_CENTER_CM - uVal;
+      state.magPanX = 0;
+      state.magPanY = 0;
+      if (uVal < state.benchFocal) {
+        showToast(`物距 u = ${uVal.toFixed(1)} cm < f，毛玻璃屏上只有模糊绿光；可拆卸毛玻璃屏后透过透镜观察虚像！`);
+      } else if (Math.abs(uVal - state.benchFocal) < 0.2) {
+        showToast(`物距 u = ${uVal.toFixed(1)} cm = f（焦点处），无论毛玻璃屏还是透过透镜都看不清 F，只有模糊绿光！`);
+      } else {
+        showToast(`已移动光源（u = ${uVal.toFixed(1)} cm），请拖动毛玻璃屏寻找最清晰的倒立绿光 F 像，并读取标尺刻度！`);
+      }
+      syncBenchUI();
+    }
+
+    function setBenchLens(focal) {
+      state.benchFocal = focal;
+      document.getElementById('btn-lens-a').className = focal === 5.0
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+      document.getElementById('btn-lens-b').className = focal === 10.0
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+      showToast(`已更换为焦距 f = ${focal.toFixed(1)} cm 的凸透镜，光心固定在 50.0 cm。`);
+      syncBenchUI();
+    }
+
+    function toggleBenchScreen() {
+      state.benchScreenRemoved = !state.benchScreenRemoved;
+      state.magPanX = 0;
+      state.magPanY = 0;
+      const btn = document.getElementById('btn-toggle-screen');
+      if (state.benchScreenRemoved) {
+        btn.textContent = '🧩 装回毛玻璃屏';
+        btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-amber-500/20 border border-amber-400/50 text-amber-200 hover:bg-amber-500/30 transition';
+        showToast('已将毛玻璃屏从 U 型底座拆下并置于实验台旁，可点击“透过透镜看”观察。');
+        if (bench3D) bench3D.setPreset('magnifier');
+      } else {
+        btn.textContent = '🧩 拆卸毛玻璃屏';
+        btn.className = 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-200 hover:bg-slate-700 transition';
+        showToast('已将毛玻璃屏重新装回黑色 U 型支架槽中。');
+        if (bench3D) bench3D.setPreset('default');
+      }
+      syncBenchUI();
+    }
+
+    function toggleBenchRays() {
+      state.benchShowRays = !state.benchShowRays;
+      const btn = document.getElementById('btn-toggle-rays');
+      btn.textContent = state.benchShowRays ? '👁️ 光线提示：开启' : '🙈 光线提示：关闭';
+      btn.className = state.benchShowRays
+        ? 'px-3 py-2 rounded-xl text-xs font-semibold bg-indigo-600/30 border border-indigo-500/50 text-indigo-200 hover:bg-indigo-600/50 transition'
+        : 'px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-400 hover:bg-slate-700 transition';
+      if (bench3D) bench3D.updatePhysics();
+    }
+
+    function toggleRefReadings() {
+      state.showRefReadings = !state.showRefReadings;
+      const btn = document.getElementById('btn-toggle-ref');
+      btn.textContent = state.showRefReadings ? '📏 参考读数：显示' : '📏 参考读数：隐藏';
+      syncBenchUI();
+    }
+
+    function setCameraPreset(name) {
+      if (!bench3D) return;
+      bench3D.setPreset(name);
+    }
+
+    // ==================== 学生自主读数核对 ====================
+    function checkStudentReadings() {
+      const srcIn = parseFloat(document.getElementById('in-src-cm').value);
+      const scrIn = parseFloat(document.getElementById('in-scr-cm').value);
+      const uIn = parseFloat(document.getElementById('in-u-cm').value);
+      const vIn = parseFloat(document.getElementById('in-v-cm').value);
+
+      const trueSrc = state.benchSrcPos;
+      const trueScr = state.benchScrPos;
+      const trueU = LENS_CENTER_CM - trueSrc;
+      const trueV = trueScr - LENS_CENTER_CM;
+
+      const msgEl = document.getElementById('reading-check-msg');
+      const okSrc = !isNaN(srcIn) && Math.abs(srcIn - trueSrc) <= 0.2;
+      const okU = !isNaN(uIn) && Math.abs(uIn - trueU) <= 0.2;
+
+      if (state.benchScreenRemoved) {
+        if (okSrc && okU) {
+          msgEl.innerHTML = `<span class="text-emerald-400 font-semibold">✓ 光源刻度 (${trueSrc.toFixed(1)} cm) 与物距 u (${trueU.toFixed(1)} cm) 读数完全正确！</span>`;
+        } else {
+          msgEl.innerHTML = `<span class="text-amber-300">请再仔细核对左侧标尺放大镜：红色指针正对 ${trueSrc.toFixed(1)} cm，物距 u = 50.0 − ${trueSrc.toFixed(1)} = ${trueU.toFixed(1)} cm。</span>`;
+        }
+        return;
+      }
+
+      const okScr = !isNaN(scrIn) && Math.abs(scrIn - trueScr) <= 0.2;
+      const okV = !isNaN(vIn) && Math.abs(vIn - trueV) <= 0.2;
+
+      if (okSrc && okScr && okU && okV) {
+        msgEl.innerHTML = `<span class="text-emerald-400 font-semibold">🎉 全部读数与计算完全正确！u = ${trueU.toFixed(1)} cm，v = ${trueV.toFixed(1)} cm。</span>`;
+        showToast('标尺读数与物距、像距计算全部正确！');
+      } else {
+        const errs = [];
+        if (!okSrc) errs.push(`光源刻度应为 ${trueSrc.toFixed(1)} cm`);
+        if (!okScr) errs.push(`光屏刻度应为 ${trueScr.toFixed(1)} cm`);
+        if (!okU) errs.push(`物距 u 应为 ${trueU.toFixed(1)} cm`);
+        if (!okV) errs.push(`像距 v 应为 ${trueV.toFixed(1)} cm`);
+        msgEl.innerHTML = `<span class="text-amber-300">核对提示：${errs.join('；')}。</span>`;
+      }
+    }
+
+    // ==================== 右侧毛玻璃屏正视图 / 真实放大镜观察窗 ====================
+    function drawObsCanvas() {
+      const canvas = document.getElementById('obsCanvas');
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+
+      const w = rect.width;
+      const h = rect.height;
+      const cy = h * 0.5;
+      const pxPerCm = 24;
+
+      const u = LENS_CENTER_CM - state.benchSrcPos;
+      const f = state.benchFocal;
+      const scrPos = state.benchScrPos;
+
+      const titleEl = document.getElementById('obs-title');
+      const badgeEl = document.getElementById('obs-badge');
+      const hintEl = document.getElementById('obs-hint');
+
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(0, 0, w, h);
+
+      // 情况 A：毛玻璃屏已拆卸 -> 透过黑框双凸透镜观察（真实放大镜视野，支持拖动平移视线）
+      if (state.benchScreenRemoved) {
+        titleEl.textContent = '🔍 透过凸透镜观察（放大镜实景视野）';
+        titleEl.className = 'text-xs sm:text-sm font-bold text-amber-400';
+
+        const cx = w * 0.5;
+        const lensR = Math.min(w, h) * 0.37;
+
+        // 镜框外暗角实验室背景
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        // 黑色金属镜框
+        ctx.strokeStyle = '#18181b';
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.arc(cx, cy, lensR + 4, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, lensR + 9, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 裁剪至凸透镜圆孔视野内
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, lensR, 0, Math.PI * 2);
+        ctx.clip();
+
+        // 镜片内实验室背景
+        const bgGrad = ctx.createRadialGradient(cx, cy, 8, cx, cy, lensR);
+        bgGrad.addColorStop(0, '#cbd5e1');
+        bgGrad.addColorStop(0.82, '#94a3b8');
+        bgGrad.addColorStop(1, '#334155');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(cx - lensR, cy - lensR, lensR * 2, lensR * 2);
+
+        if (!state.benchSourceOn) {
+          badgeEl.textContent = '光源已关闭';
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-700 text-slate-300';
+          hintEl.innerHTML = '当前光源开关处于断开状态，请点击 3D 光源盒上的红色船型开关通电。';
+        } else if (Math.abs(u - f) < 0.45) {
+          // 物体位于焦点上 (u = f)：透过透镜啥也看不清，只有一片模糊绿光
+          const glow = ctx.createRadialGradient(cx, cy, 6, cx, cy, lensR * 0.96);
+          glow.addColorStop(0, 'rgba(220, 252, 231, 0.96)');
+          glow.addColorStop(0.42, 'rgba(34, 197, 94, 0.82)');
+          glow.addColorStop(0.82, 'rgba(22, 163, 74, 0.34)');
+          glow.addColorStop(1, 'rgba(148, 163, 184, 0)');
+          ctx.fillStyle = glow;
+          ctx.fillRect(cx - lensR, cy - lensR, lensR * 2, lensR * 2);
+
+          badgeEl.textContent = '焦点处 · 模糊绿光';
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40';
+          hintEl.innerHTML = '物体位于焦点上（<strong class="text-amber-300">u ≈ f</strong>），折射光平行射出，透过透镜<strong>啥也看不清，只能看到一团模糊的绿光</strong>。';
+        } else if (u < f) {
+          // 焦距以内 (u < f)：真实放大镜效果——连同乳白色外壳、红黑开关与绿光点阵 F 一起正立放大
+          const vAbs = (u * f) / (f - u);
+          const mag = Math.min(3.8, vAbs / u);
+          const virtPxH = OBJ_HEIGHT_CM * mag * 22;
+
+          const imgCx = cx + state.magPanX;
+          const imgCy = cy + state.magPanY;
+
+          // 1. 放大后的乳白色塑料外壳（带微弱枕形曲率质感）
+          const boxW = virtPxH * 1.88;
+          const boxH = virtPxH * 2.76;
+          const boxGrad = ctx.createLinearGradient(imgCx - boxW * 0.5, imgCy, imgCx + boxW * 0.5, imgCy);
+          boxGrad.addColorStop(0, '#e5e0d3');
+          boxGrad.addColorStop(0.5, '#f6f3ea');
+          boxGrad.addColorStop(1, '#dfd9ca');
+          ctx.fillStyle = boxGrad;
+          ctx.beginPath();
+          ctx.roundRect(imgCx - boxW * 0.5, imgCy - boxH * 0.46, boxW, boxH, 10);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(120, 113, 108, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          // 2. 放大后的右侧红黑船型电源开关（与左侧的 F 清晰分开）
+          const swX = imgCx + virtPxH * 0.56;
+          const swY = imgCy + virtPxH * 0.12;
+          const swW = virtPxH * 0.30;
+          const swH = virtPxH * 0.46;
+          ctx.fillStyle = '#18181b';
+          ctx.beginPath();
+          ctx.roundRect(swX - swW * 0.5, swY - swH * 0.5, swW, swH, 3);
+          ctx.fill();
+
+          ctx.fillStyle = '#dc2626';
+          ctx.beginPath();
+          ctx.roundRect(swX - swW * 0.32, swY - swH * 0.34, swW * 0.64, swH * 0.68, 2);
+          ctx.fill();
+
+          // 3. 放大后的左侧绿色点阵 LED "F"
+          drawDotMatrixF(ctx, imgCx - virtPxH * 0.24, imgCy - virtPxH * 0.04, virtPxH, false, 0.96, 0);
+
+          // 4. 凸透镜玻璃表面月牙反光与边缘翠绿折射光环
+          const sheen = ctx.createLinearGradient(cx - lensR, cy - lensR, cx + lensR * 0.4, cy + lensR * 0.4);
+          sheen.addColorStop(0, 'rgba(255, 255, 255, 0.26)');
+          sheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.04)');
+          sheen.addColorStop(1, 'rgba(16, 185, 129, 0.14)');
+          ctx.fillStyle = sheen;
+          ctx.fillRect(cx - lensR, cy - lensR, lensR * 2, lensR * 2);
+
+          badgeEl.textContent = `✓ 正立放大虚像 (${mag.toFixed(1)}×)`;
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-purple-500/20 text-purple-300 border border-purple-500/40';
+          hintEl.innerHTML = `物距 <strong class="text-purple-300">u = ${u.toFixed(1)} cm &lt; f</strong>，透过凸透镜观察到<strong>正立、放大的虚像</strong>（可在圆形视野内拖动平移视线）。`;
+        } else {
+          // u > f 且拆下光屏时，透过透镜看到倒立模糊的折射绿光
+          const virtMag = Math.min(2.8, f / Math.max(0.5, u - f));
+          drawDotMatrixF(ctx, cx + state.magPanX, cy + state.magPanY, OBJ_HEIGHT_CM * virtMag * 22, true, 0.72, 4);
+
+          badgeEl.textContent = 'u > f · 倒立折射光';
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-700 text-slate-300';
+          hintEl.innerHTML = '当前 <strong>u &gt; f</strong>，毛玻璃屏可以承接倒立实像；请点击“装回毛玻璃屏”在屏上承接清晰像。';
+        }
+
+        ctx.restore();
+        return;
+      }
+
+      // 情况 B：毛玻璃屏在 U 型底座上 -> 纯净淡青白色毛玻璃屏（内部无任何黑线）+ 紧邻直尺与对齐延长线
+      titleEl.textContent = '📺 毛玻璃屏正视图（右侧附直尺测像高）';
+      titleEl.className = 'text-xs sm:text-sm font-bold text-emerald-400';
+
+      const pad = 14;
+      const rulerW = 48;
+      const scrW = w - pad * 2 - rulerW - 4;
+      const scrH = h - pad * 2;
+      // 将成像中心适当右移，拉近绿光 F 与直尺的距离，读数更直观
+      const screenCx = pad + scrW * 0.62;
+
+      // 纯净淡青白色毛玻璃屏底板
+      ctx.fillStyle = '#f0fdf4';
+      ctx.beginPath();
+      ctx.roundRect(pad, pad, scrW, scrH, 10);
+      ctx.fill();
+
+      // 紧邻光屏右侧的独立垂直直尺（含 0.1 cm 毫米分度线，支持上下拖动对零）
+      const rulerX = pad + scrW + 4;
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(rulerX, pad, rulerW, scrH, 6);
+      ctx.fill();
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+
+      // 计算直尺 0 cm 基准位置（成实像时默认对齐像的顶端，方便直接从 0 读出像高）
+      const hasRealImg = state.benchSourceOn && u > f + 0.35;
+      const vIdeal = hasRealImg ? (u * f) / (u - f) : 0;
+      const mag = hasRealImg ? vIdeal / u : 1;
+      const imgHeightCm = OBJ_HEIGHT_CM * mag;
+      const imgPxH = imgHeightCm * pxPerCm;
+      const rulerZeroY = (hasRealImg ? (cy - imgPxH * 0.5) : cy) + state.rulerOffsetPx;
+
+      ctx.strokeStyle = '#475569';
+      ctx.fillStyle = '#0f172a';
+      ctx.textAlign = 'left';
+      ctx.font = 'bold 10px monospace';
+
+      for (let mm = -30; mm <= 70; mm++) {
+        const cmVal = mm / 10;
+        const yPos = rulerZeroY + cmVal * pxPerCm;
+        if (yPos < pad + 16 || yPos > h - pad - 8) continue;
+
+        const isMajor = mm % 10 === 0;
+        const isHalf = mm % 5 === 0 && !isMajor;
+        ctx.lineWidth = isMajor ? 1.5 : 0.9;
+        const tickLen = isMajor ? 15 : isHalf ? 10 : 6;
+
+        ctx.beginPath();
+        ctx.moveTo(rulerX, yPos);
+        ctx.lineTo(rulerX + tickLen, yPos);
+        ctx.stroke();
+
+        if (isMajor && cmVal >= 0 && cmVal <= 6) {
+          ctx.fillText(`${Math.round(cmVal)}`, rulerX + 18, yPos + 3.5);
+        }
+      }
+      ctx.fillStyle = '#059669';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText('cm', rulerX + 26, pad + 13);
+
+      if (!state.benchSourceOn) {
+        badgeEl.textContent = '光源已关闭';
+        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-slate-700 text-slate-300';
+        hintEl.innerHTML = 'F 光源当前未通电，请点击 3D 光源盒上的红色开关打开电源。';
+        return;
+      }
+
+      if (u > f + 0.35) {
+        const vActual = scrPos - LENS_CENTER_CM;
+        const diff = Math.abs(vActual - vIdeal);
+
+        const nearFocusExtra = Math.max(0, (1.4 - (u - f)) * 7);
+        const blurPx = Math.min(22, diff * 2.2 + nearFocusExtra);
+        const alpha = Math.max(0.24, 1 - diff / 14);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(pad, pad, scrW, scrH, 10);
+        ctx.clip();
+        drawDotMatrixF(ctx, screenCx, cy, imgPxH, true, alpha, blurPx);
+        ctx.restore();
+
+        if (diff <= 0.35) {
+          // 仅在呈现出最清晰的实像后，从像的顶端与底端边缘引出水平对齐虚线，直指右侧直尺刻度
+          const topEdgeY = cy - imgPxH * 0.5;
+          const botEdgeY = cy + imgPxH * 0.5;
+          const lineStartX = Math.min(pad + scrW - 12, screenCx + Math.max(10, imgPxH * 0.16));
+
+          [topEdgeY, botEdgeY].forEach(edgeY => {
+            if (edgeY < pad + 6 || edgeY > h - pad - 6) return;
+            ctx.save();
+            ctx.setLineDash([4, 3]);
+            ctx.strokeStyle = 'rgba(5, 150, 105, 0.85)';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(lineStartX, edgeY);
+            ctx.lineTo(rulerX + 2, edgeY);
+            ctx.stroke();
+            ctx.restore();
+
+            // 直尺左边缘绿色指示小三角，精准指向对应分度线
+            ctx.fillStyle = '#059669';
+            ctx.beginPath();
+            ctx.moveTo(rulerX + 2, edgeY);
+            ctx.lineTo(rulerX - 4, edgeY - 3.5);
+            ctx.lineTo(rulerX - 4, edgeY + 3.5);
+            ctx.closePath();
+            ctx.fill();
+          });
+
+          badgeEl.textContent = '✓ 像边缘最清晰！';
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40';
+          hintEl.innerHTML = `已找到最清晰的倒立绿光 F 实像！顺着<strong>绿色对齐延长线</strong>可直接从右侧直尺读出像高（亦可上下拖动直尺对零）。`;
+        } else {
+          const dirTip = vActual < vIdeal ? '向右（远离透镜）' : '向左（靠近透镜）';
+          badgeEl.textContent = '点阵较模糊 · 继续调屏';
+          badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
+          hintEl.innerHTML = `当前毛玻璃屏上的绿光点阵较模糊，请把光屏<strong>${dirTip}</strong>移动，待像边缘最清晰后即可引出对齐虚线读数！`;
+        }
+      } else {
+        // 物体位于焦点上 (u = f) 或焦距以内 (u < f)：毛玻璃屏上啥也看不清，只有模糊绿光
+        const scrDist = Math.max(2.0, scrPos - LENS_CENTER_CM);
+        const glowR = Math.min(scrH * 0.48, 48 + scrDist * 0.9);
+        const centerAlpha = Math.max(0.45, 0.88 - scrDist * 0.007);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(pad, pad, scrW, scrH, 10);
+        ctx.clip();
+        const glow = ctx.createRadialGradient(screenCx, cy, 4, screenCx, cy, glowR);
+        glow.addColorStop(0, `rgba(220, 252, 231, ${centerAlpha})`);
+        glow.addColorStop(0.42, `rgba(34, 197, 94, ${centerAlpha * 0.80})`);
+        glow.addColorStop(0.82, `rgba(22, 163, 74, ${centerAlpha * 0.32})`);
+        glow.addColorStop(1, 'rgba(240, 253, 244, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(pad, pad, scrW, scrH);
+        ctx.restore();
+
+        badgeEl.textContent = '毛玻璃屏上无清晰像';
+        badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/20 text-rose-300 border border-rose-500/40';
+        hintEl.innerHTML = Math.abs(u - f) < 0.45
+          ? '物体位于焦点上（<strong class="text-amber-300">u ≈ f</strong>），毛玻璃屏上<strong>啥也看不清，只能看到模糊的绿光</strong>。'
+          : '物距小于焦距（<strong class="text-purple-300">u &lt; f</strong>），毛玻璃屏上只有模糊绿光；点击“拆卸毛玻璃屏”可透过透镜观察！';
+      }
+    }
+
+    // 绑定右侧观测窗交互：拆下光屏时支持拖动平移放大镜视线；装上光屏时支持上下拖动右侧直尺对零
+    function bindObsCanvasEvents() {
+      const canvas = document.getElementById('obsCanvas');
+      if (!canvas) return;
+      let dragMode = null; // 'magnifier' | 'ruler'
+      let lastX = 0;
+      let lastY = 0;
+
+      const onDown = e => {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        lastX = cx;
+        lastY = cy;
+
+        if (state.benchScreenRemoved) {
+          dragMode = 'magnifier';
+        } else if (cx - rect.left >= rect.width - 68) {
+          dragMode = 'ruler';
+        }
+      };
+      const onMove = e => {
+        const rect = canvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+
+        if (!dragMode) {
+          if (state.benchScreenRemoved) {
+            canvas.style.cursor = 'move';
+          } else {
+            canvas.style.cursor = (cx - rect.left >= rect.width - 68) ? 'ns-resize' : 'default';
+          }
+          return;
+        }
+
+        e.preventDefault();
+        if (dragMode === 'magnifier') {
+          state.magPanX = Math.max(-90, Math.min(90, state.magPanX + (cx - lastX)));
+          state.magPanY = Math.max(-90, Math.min(90, state.magPanY + (cy - lastY)));
+        } else if (dragMode === 'ruler') {
+          state.rulerOffsetPx = Math.max(-90, Math.min(90, state.rulerOffsetPx + (cy - lastY)));
+        }
+        lastX = cx;
+        lastY = cy;
+        drawObsCanvas();
+      };
+      const onUp = () => { dragMode = null; };
+
+      canvas.addEventListener('mousedown', onDown);
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+      canvas.addEventListener('touchstart', onDown, { passive: false });
+      window.addEventListener('touchmove', onMove, { passive: false });
+      window.addEventListener('touchend', onUp);
+    }
+
+    // ==================== 启动入口 ====================
+    window.addEventListener('resize', () => {
+      if (bench3D) bench3D.resize();
+      syncBenchUI();
+    });
+
+    window.onload = function () {
+      initBench3D();
+      bindObsCanvasEvents();
+      syncBenchUI();
+    };
+  </script>
+</body>
+</html>
