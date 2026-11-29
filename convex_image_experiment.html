@@ -59,6 +59,17 @@
         <button id="btn-toggle-ref" onclick="toggleRefReadings()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-slate-300 hover:bg-slate-700 transition">
           📏 参考读数：隐藏
         </button>
+
+        <!-- 跳转到下方探究任务单 -->
+        <button onclick="scrollToTaskSection()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow transition flex items-center gap-1.5">
+          <span>📋 探究任务与提交</span>
+          <span id="nav-task-badge" class="px-1.5 py-0.5 rounded-full bg-slate-950/60 text-[10px] font-mono text-emerald-300">0/8实测</span>
+        </button>
+
+        <!-- 教师查看提交后台 -->
+        <button onclick="openTeacherModal()" class="px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 border border-slate-700 text-amber-300 hover:bg-slate-700 transition">
+          👩‍🏫 教师查看提交
+        </button>
       </div>
     </div>
   </header>
@@ -140,12 +151,13 @@
         <!-- 常用物距快速定位栏 -->
         <div class="bg-slate-900 rounded-2xl px-3.5 py-2.5 border border-slate-800 flex flex-wrap items-center gap-1.5 text-xs">
           <span class="text-slate-400 mr-1">快捷定位实验物距：</span>
+          <button onclick="applyPresetU(30.0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">u = 30.0 cm</button>
           <button onclick="applyPresetU(20.0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">u = 20.0 cm</button>
           <button onclick="applyPresetU(15.0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">u = 15.0 cm</button>
           <button onclick="applyPresetU(10.0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">u = 10.0 cm</button>
           <button onclick="applyPresetU(7.5)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">u = 7.5 cm</button>
-          <button onclick="applyPresetU(5.0)" class="px-2.5 py-1 rounded-lg bg-amber-900/50 hover:bg-amber-800/60 border border-amber-600/50 text-amber-200 transition">u = 5.0 cm (焦点)</button>
-          <button onclick="applyPresetU(3.5)" class="px-2.5 py-1 rounded-lg bg-purple-900/50 hover:bg-purple-800/60 border border-purple-500/50 text-purple-200 transition">u = 3.5 cm (焦距内)</button>
+          <button onclick="applyPresetU(5.0)" class="px-2.5 py-1 rounded-lg bg-amber-900/50 hover:bg-amber-800/60 border border-amber-600/50 text-amber-200 transition">u = 5.0 cm (f=5焦点)</button>
+          <button onclick="applyPresetU(3.5)" class="px-2.5 py-1 rounded-lg bg-purple-900/50 hover:bg-purple-800/60 border border-purple-500/50 text-purple-200 transition">u = 3.5 cm (f=5焦距内)</button>
         </div>
       </div>
 
@@ -163,6 +175,20 @@
 
           <div id="obs-hint" class="bg-slate-950/80 rounded-xl p-2.5 border border-slate-800 text-xs text-slate-300 leading-relaxed">
             请观察上方标尺放大镜读取光源与光屏刻度，并用右侧直尺读取清晰绿光 F 的高度。
+          </div>
+
+          <!-- 实时清晰度门控与探究测量解锁卡片 -->
+          <div id="clarity-gate-card" class="rounded-xl p-2.5 border border-emerald-500/40 bg-emerald-950/30 space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-2">
+              <span id="clarity-gate-title" class="font-bold text-emerald-300">🟢 像清晰可见 · 可测量像的属性</span>
+              <span id="clarity-gate-cond" class="font-mono text-[11px] text-slate-300">f=5.0cm, u=15.0cm</span>
+            </div>
+            <p id="clarity-gate-desc" class="text-[11px] text-slate-300 leading-relaxed">
+              当前实像已调至最清晰！可读取光屏像距与右侧直尺像高，并点击下方按钮解锁对应实验行。
+            </p>
+            <button id="btn-quick-unlock-row" onclick="quickUnlockMatchingRows()" class="w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow transition">
+              🎯 确认像已清晰 · 解锁当前对应实验行测量
+            </button>
           </div>
         </div>
 
@@ -200,7 +226,881 @@
       </div>
 
     </div>
+
+    <!-- ==================== 科学探究学习任务单与后端提交区 ==================== -->
+    <section id="inquiry-task-section" class="mt-2 bg-slate-900/95 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl space-y-6">
+      <!-- 任务顶部标题与学生信息栏 -->
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 border-b border-slate-800 pb-4">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+              实验探究任务单 · 连接教师后台
+            </span>
+            <span id="task-progress-pill" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-slate-800 text-amber-300 border border-slate-700">
+              清晰像实测解锁：0 / 8 组
+            </span>
+          </div>
+          <h2 class="text-lg sm:text-xl font-bold text-white">5.3 凸透镜成像的规律 —— 科学探究任务与学习提交</h2>
+          <p class="text-xs text-slate-400">
+            请结合上方 3D 虚拟光具座依次完成以下两个探究任务。注意：<strong class="text-amber-300">必须在上方实验台将像调至清晰可见后，才能解锁并测量每组像的属性！</strong>所有填写内容自动保存在本地。
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button onclick="checkAllTasksDiagnostic()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 transition">
+            🔍 自检答题与实测状态
+          </button>
+          <button onclick="clearTaskForm()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-300 transition">
+            🗑️ 清空重填
+          </button>
+          <button onclick="window.print()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+            🖨️ 打印 / 保存 PDF
+          </button>
+        </div>
+      </div>
+
+      <!-- 学生姓名与班级输入栏 -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+        <div>
+          <label for="studentName" class="block text-xs font-semibold text-slate-300 mb-1">
+            学生姓名 <span class="text-rose-400">*</span>
+          </label>
+          <input id="studentName" type="text" placeholder="请输入你的真实姓名（必填）" class="task-field w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="studentClass" class="block text-xs font-semibold text-slate-300 mb-1">
+            所在班级 <span class="text-amber-400">*</span>
+          </label>
+          <input id="studentClass" type="text" placeholder="例如：八年级（1）班" class="task-field w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label for="studentGroup" class="block text-xs font-semibold text-slate-300 mb-1">
+            学号 / 实验小组（选填）
+          </label>
+          <input id="studentGroup" type="text" placeholder="例如：12号 / 第3组" class="task-field w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs sm:text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+
+      <!-- ==================== 探究任务一：研究像的特点和物距之间的关系 ==================== -->
+      <div class="bg-slate-950/70 rounded-2xl border border-emerald-500/30 p-4 sm:p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-xl bg-emerald-600 text-white font-bold text-sm flex items-center justify-center shadow">1</span>
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-emerald-400">探究任务一：研究像的特点和物距之间的关系</h3>
+              <p class="text-xs text-slate-400">实验器材设定：固定选用 <strong class="text-amber-300">凸透镜 A（焦距 f = 5.0 cm，2f = 10.0 cm）</strong>，F 光源物高 <strong class="text-emerald-300">h = 2.0 cm</strong> 保持不变。</p>
+            </div>
+          </div>
+          <button onclick="setBenchLens(5.0); showToast('已切换至凸透镜 A (f = 5.0 cm)')" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-semibold transition">
+            🔧 切换为凸透镜 A (f=5.0cm)
+          </button>
+        </div>
+
+        <!-- 1.1 区分自变量、因变量与控制变量 -->
+        <div class="space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs">步骤 1.1</span>
+            <span>明确实验变量（区分自变量、因变量与控制变量）</span>
+          </h4>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+              <div class="font-semibold text-slate-200">1. 在本探究中，我们主动操纵改变的<span class="text-emerald-400">自变量</span>是：</div>
+              <div class="space-y-1.5 text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_indep" value="物距u" class="task-field mt-0.5 accent-emerald-500" /> <span>A. 物距 u（F光源到凸透镜光心的距离）</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_indep" value="像距v" class="task-field mt-0.5 accent-emerald-500" /> <span>B. 像距 v（毛玻璃屏到凸透镜光心的距离）</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_indep" value="焦距f" class="task-field mt-0.5 accent-emerald-500" /> <span>C. 凸透镜的焦距 f</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_indep" value="物高h" class="task-field mt-0.5 accent-emerald-500" /> <span>D. F 光源的高度 h</span></label>
+              </div>
+            </div>
+
+            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+              <div class="font-semibold text-slate-200">2. 随自变量改变，我们需要观察和测量的<span class="text-emerald-400">因变量</span>是：</div>
+              <div class="space-y-1.5 text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_dep" value="像的特点与像距" class="task-field mt-0.5 accent-emerald-500" /> <span>A. 像的特点（虚实、倒正、大小/像高 h'）及对应像距 v</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_dep" value="焦距f" class="task-field mt-0.5 accent-emerald-500" /> <span>B. 凸透镜的焦距 f</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_dep" value="物高h" class="task-field mt-0.5 accent-emerald-500" /> <span>C. 光源本身的高度 h 与发光颜色</span></label>
+              </div>
+            </div>
+
+            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+              <div class="font-semibold text-slate-200">3. 为遵循控制变量法，本任务中保持不变的<span class="text-emerald-400">控制变量</span>是：</div>
+              <div class="space-y-1.5 text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_ctrl" value="焦距f和物高h" class="task-field mt-0.5 accent-emerald-500" /> <span>A. 凸透镜焦距 f（固定 5.0 cm）和物体大小（h = 2.0 cm）</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_ctrl" value="物距u和像距v" class="task-field mt-0.5 accent-emerald-500" /> <span>B. 物距 u 和像距 v 保持不变</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_ctrl" value="像高和像距" class="task-field mt-0.5 accent-emerald-500" /> <span>C. 像高 h' 和像距 v 保持不变</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1.2 如何区分实像和虚像 + 清晰测量原则 -->
+        <div class="space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs">步骤 1.2</span>
+            <span>实验方法辨析（知道如何区分实像和虚像 · 掌握清晰测量前提）</span>
+          </h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+              <div class="font-semibold text-slate-200">1. 【区分实像与虚像】在实验中，我们如何判断凸透镜所成的像是<span class="text-amber-300">实像</span>还是<span class="text-purple-300">虚像</span>？</div>
+              <div class="space-y-1.5 text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_rv_method" value="光屏能否承接" class="task-field mt-0.5 accent-emerald-500" /> <span>A. 看能否用毛玻璃屏承接：移动光屏能在屏上承接到清晰像的是<strong>实像</strong>；屏上始终只有模糊光斑、需拆下光屏透过凸透镜迎着光观察到的是<strong>虚像</strong></span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_rv_method" value="看像的放大缩小" class="task-field mt-0.5 accent-emerald-500" /> <span>B. 看像的大小：凡是放大的像一定是虚像，凡是缩小的像一定是实像</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_rv_method" value="无需移动光屏" class="task-field mt-0.5 accent-emerald-500" /> <span>C. 不需要移动或拆卸毛玻璃屏，只要看到毛玻璃屏上有绿光就是实像</span></label>
+              </div>
+            </div>
+
+            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+              <div class="font-semibold text-slate-200">2. 【测量因变量的前提】改变物距 u 后，什么时候才能读取像距 v 并用直尺测量像高 h'？</div>
+              <div class="space-y-1.5 text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_clear_rule" value="必须像清晰可见时再测量" class="task-field mt-0.5 accent-emerald-500" /> <span>A. <strong>必须在像清晰可见时再测量</strong>：先移动毛玻璃屏直到屏上点阵 F 边缘最清晰（或成虚像时拆下光屏透过透镜看清虚像），才能测量像的属性</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t1_clear_rule" value="模糊时直接测量" class="task-field mt-0.5 accent-emerald-500" /> <span>B. 移动光源后无需移动毛玻璃屏，在像还模糊时就可以直接读取像距和像高</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 1.3 操纵自变量，在像清晰可见时观察并测量因变量（数据表 1） -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs">步骤 1.3</span>
+              <span>操纵自变量 u，在<strong class="text-amber-300">像清晰可见时</strong>解锁并测量因变量（f = 5.0 cm，物高 h = 2.0 cm）</span>
+            </h4>
+            <span class="text-[11px] text-amber-300 bg-amber-950/60 border border-amber-700/50 px-2.5 py-1 rounded-lg">
+              💡 操作流程：点击「① 操纵自变量」→ 在上方移动光屏使像最清晰（或拆屏看虚像）→ 点击「② 像已清晰·解锁」→ 填写因变量
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
+            <table class="w-full text-xs text-left border-collapse min-w-[880px]">
+              <thead>
+                <tr class="bg-slate-800/90 text-slate-300 border-b border-slate-700">
+                  <th class="py-2.5 px-3">实验序号与物距条件<br><span class="text-[10px] text-emerald-400">（自变量：物距 u）</span></th>
+                  <th class="py-2.5 px-3">操纵自变量 &amp; 清晰度校验门控<br><span class="text-[10px] text-amber-300">（必须在像清晰可见时解锁）</span></th>
+                  <th class="py-2.5 px-2.5">光屏能否承接<br><span class="text-[10px] text-slate-400">（实/虚判据）</span></th>
+                  <th class="py-2.5 px-2.5">清晰时像距 v<br><span class="text-[10px] text-slate-400">(cm)</span></th>
+                  <th class="py-2.5 px-2.5">清晰时像高 h'<br><span class="text-[10px] text-slate-400">(cm, 物高2.0)</span></th>
+                  <th class="py-2.5 px-2.5">像的倒正<br><span class="text-[10px] text-slate-400">（因变量）</span></th>
+                  <th class="py-2.5 px-2.5">像的大小<br><span class="text-[10px] text-slate-400">（与2.0cm比）</span></th>
+                  <th class="py-2.5 px-2.5">像的虚实<br><span class="text-[10px] text-slate-400">（因变量）</span></th>
+                  <th class="py-2.5 px-2.5">核对读数</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                <!-- 实验 1-1: u = 15.0 cm (u > 2f) -->
+                <tr id="row-t1_r1" class="hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3">
+                    <div class="font-bold text-white">实验 1-1：u = 15.0 cm</div>
+                    <div class="text-[11px] text-slate-400">光源在 35.0 cm（u &gt; 2f）</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="setupTrialBench('t1_r1')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-semibold transition">
+                        ① 操纵自变量
+                      </button>
+                      <button id="btn-unlock-t1_r1" onclick="verifyAndUnlockRow('t1_r1')" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition">
+                        ② 像已清晰·解锁
+                      </button>
+                    </div>
+                    <div id="status-t1_r1" class="mt-1 text-[11px] text-amber-300 font-medium">🔒 待在像清晰可见时解锁测量</div>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r1_screen" data-row="t1_r1" disabled class="task-field row-input-t1_r1 w-24 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="能承接">能承接</option>
+                      <option value="不能承接">不能承接</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t1_r1_v" data-row="t1_r1" disabled type="text" placeholder="读数 v" class="task-field row-input-t1_r1 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t1_r1_h" data-row="t1_r1" disabled type="text" placeholder="直尺 h'" class="task-field row-input-t1_r1 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r1_orient" data-row="t1_r1" disabled class="task-field row-input-t1_r1 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">倒/正</option>
+                      <option value="倒立">倒立</option>
+                      <option value="正立">正立</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r1_size" data-row="t1_r1" disabled class="task-field row-input-t1_r1 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">大小</option>
+                      <option value="缩小">缩小</option>
+                      <option value="等大">等大</option>
+                      <option value="放大">放大</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r1_type" data-row="t1_r1" disabled class="task-field row-input-t1_r1 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">虚/实</option>
+                      <option value="实像">实像</option>
+                      <option value="虚像">虚像</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <button onclick="checkRowAccuracy('t1_r1')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-700 transition">核对</button>
+                    <div id="check-t1_r1" class="text-[10px] mt-0.5 text-slate-400"></div>
+                  </td>
+                </tr>
+
+                <!-- 实验 1-2: u = 10.0 cm (u = 2f) -->
+                <tr id="row-t1_r2" class="hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3">
+                    <div class="font-bold text-white">实验 1-2：u = 10.0 cm</div>
+                    <div class="text-[11px] text-slate-400">光源在 40.0 cm（u = 2f）</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="setupTrialBench('t1_r2')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-semibold transition">
+                        ① 操纵自变量
+                      </button>
+                      <button id="btn-unlock-t1_r2" onclick="verifyAndUnlockRow('t1_r2')" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition">
+                        ② 像已清晰·解锁
+                      </button>
+                    </div>
+                    <div id="status-t1_r2" class="mt-1 text-[11px] text-amber-300 font-medium">🔒 待在像清晰可见时解锁测量</div>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r2_screen" data-row="t1_r2" disabled class="task-field row-input-t1_r2 w-24 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="能承接">能承接</option>
+                      <option value="不能承接">不能承接</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t1_r2_v" data-row="t1_r2" disabled type="text" placeholder="读数 v" class="task-field row-input-t1_r2 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t1_r2_h" data-row="t1_r2" disabled type="text" placeholder="直尺 h'" class="task-field row-input-t1_r2 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r2_orient" data-row="t1_r2" disabled class="task-field row-input-t1_r2 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">倒/正</option>
+                      <option value="倒立">倒立</option>
+                      <option value="正立">正立</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r2_size" data-row="t1_r2" disabled class="task-field row-input-t1_r2 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">大小</option>
+                      <option value="缩小">缩小</option>
+                      <option value="等大">等大</option>
+                      <option value="放大">放大</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r2_type" data-row="t1_r2" disabled class="task-field row-input-t1_r2 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">虚/实</option>
+                      <option value="实像">实像</option>
+                      <option value="虚像">虚像</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <button onclick="checkRowAccuracy('t1_r2')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-700 transition">核对</button>
+                    <div id="check-t1_r2" class="text-[10px] mt-0.5 text-slate-400"></div>
+                  </td>
+                </tr>
+
+                <!-- 实验 1-3: u = 7.5 cm (f < u < 2f) -->
+                <tr id="row-t1_r3" class="hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3">
+                    <div class="font-bold text-white">实验 1-3：u = 7.5 cm</div>
+                    <div class="text-[11px] text-slate-400">光源在 42.5 cm（f &lt; u &lt; 2f）</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="setupTrialBench('t1_r3')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-semibold transition">
+                        ① 操纵自变量
+                      </button>
+                      <button id="btn-unlock-t1_r3" onclick="verifyAndUnlockRow('t1_r3')" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition">
+                        ② 像已清晰·解锁
+                      </button>
+                    </div>
+                    <div id="status-t1_r3" class="mt-1 text-[11px] text-amber-300 font-medium">🔒 待在像清晰可见时解锁测量</div>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r3_screen" data-row="t1_r3" disabled class="task-field row-input-t1_r3 w-24 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="能承接">能承接</option>
+                      <option value="不能承接">不能承接</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t1_r3_v" data-row="t1_r3" disabled type="text" placeholder="读数 v" class="task-field row-input-t1_r3 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t1_r3_h" data-row="t1_r3" disabled type="text" placeholder="直尺 h'" class="task-field row-input-t1_r3 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r3_orient" data-row="t1_r3" disabled class="task-field row-input-t1_r3 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">倒/正</option>
+                      <option value="倒立">倒立</option>
+                      <option value="正立">正立</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r3_size" data-row="t1_r3" disabled class="task-field row-input-t1_r3 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">大小</option>
+                      <option value="缩小">缩小</option>
+                      <option value="等大">等大</option>
+                      <option value="放大">放大</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r3_type" data-row="t1_r3" disabled class="task-field row-input-t1_r3 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">虚/实</option>
+                      <option value="实像">实像</option>
+                      <option value="虚像">虚像</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <button onclick="checkRowAccuracy('t1_r3')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-700 transition">核对</button>
+                    <div id="check-t1_r3" class="text-[10px] mt-0.5 text-slate-400"></div>
+                  </td>
+                </tr>
+
+                <!-- 实验 1-4: u = 3.5 cm (u < f) -->
+                <tr id="row-t1_r4" class="hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3">
+                    <div class="font-bold text-purple-300">实验 1-4：u = 3.5 cm</div>
+                    <div class="text-[11px] text-slate-400">光源在 46.5 cm（u &lt; f，拆屏看）</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="setupTrialBench('t1_r4')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-semibold transition">
+                        ① 操纵自变量
+                      </button>
+                      <button id="btn-unlock-t1_r4" onclick="verifyAndUnlockRow('t1_r4')" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition">
+                        ② 像已清晰·解锁
+                      </button>
+                    </div>
+                    <div id="status-t1_r4" class="mt-1 text-[11px] text-amber-300 font-medium">🔒 需拆下毛玻璃屏看清虚像后解锁</div>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r4_screen" data-row="t1_r4" disabled class="task-field row-input-t1_r4 w-24 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="能承接">能承接</option>
+                      <option value="不能承接">不能承接</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t1_r4_v" data-row="t1_r4" disabled type="text" placeholder="无法承接" value="光屏无法承接" class="task-field row-input-t1_r4 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-[11px] text-slate-300 disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t1_r4_h" data-row="t1_r4" disabled type="text" placeholder=">2.0(放大)" value=">2.0 (放大)" class="task-field row-input-t1_r4 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-[11px] text-slate-300 disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r4_orient" data-row="t1_r4" disabled class="task-field row-input-t1_r4 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">倒/正</option>
+                      <option value="倒立">倒立</option>
+                      <option value="正立">正立</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r4_size" data-row="t1_r4" disabled class="task-field row-input-t1_r4 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">大小</option>
+                      <option value="缩小">缩小</option>
+                      <option value="等大">等大</option>
+                      <option value="放大">放大</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t1_r4_type" data-row="t1_r4" disabled class="task-field row-input-t1_r4 w-20 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">虚/实</option>
+                      <option value="实像">实像</option>
+                      <option value="虚像">虚像</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <button onclick="checkRowAccuracy('t1_r4')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-700 transition">核对</button>
+                    <div id="check-t1_r4" class="text-[10px] mt-0.5 text-slate-400"></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 1.4 根据实验结果归纳结论（任务一） -->
+        <div class="space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-xs">步骤 1.4</span>
+            <span>根据实验结果归纳结论（像的特点和物距 u 之间的关系）</span>
+          </h4>
+
+          <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3 text-xs leading-7 text-slate-200">
+            <div>
+              <strong>（1）虚实与倒正规律：</strong>
+              当物距 <span class="font-mono text-amber-300">u &gt; f</span> 时，毛玻璃屏
+              <select id="t1_c1_scr" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="能">能</option><option value="不能">不能</option>
+              </select>
+              承接到清晰的像，所成的像都是
+              <select id="t1_c1_ori" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="倒立">倒立</option><option value="正立">正立</option>
+              </select>
+              的
+              <select id="t1_c1_typ" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="实像">实像</option><option value="虚像">虚像</option>
+              </select>；
+              当物距 <span class="font-mono text-purple-300">u &lt; f</span> 时，毛玻璃屏
+              <select id="t1_c2_scr" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="不能">不能</option><option value="能">能</option>
+              </select>
+              承接到像，拆下光屏透过凸透镜观察到的是
+              <select id="t1_c2_ori" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="正立">正立</option><option value="倒立">倒立</option>
+              </select>、
+              <select id="t1_c2_siz" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="放大">放大</option><option value="缩小">缩小</option>
+              </select>
+              的
+              <select id="t1_c2_typ" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="虚像">虚像</option><option value="实像">实像</option>
+              </select>；当 <span class="font-mono text-amber-300">u = f</span> 时不成像。因此，
+              <select id="t1_c_div_rv" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-amber-300 font-semibold">
+                <option value="">请选择分界点</option><option value="一倍焦距处(u=f)">一倍焦距处 (u = f)</option><option value="二倍焦距处(u=2f)">二倍焦距处 (u = 2f)</option>
+              </select>
+              是凸透镜成实像与虚像的分界点。
+            </div>
+
+            <div>
+              <strong>（2）实像大小与动态变化规律：</strong>
+              当 <span class="font-mono text-sky-300">u &gt; 2f</span> 时成倒立、
+              <select id="t1_c3_s1" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="缩小">缩小</option><option value="等大">等大</option><option value="放大">放大</option>
+              </select>
+              的实像；当 <span class="font-mono text-sky-300">u = 2f</span> 时成倒立、
+              <select id="t1_c3_s2" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="缩小">缩小</option><option value="等大">等大</option><option value="放大">放大</option>
+              </select>
+              的实像；当 <span class="font-mono text-sky-300">f &lt; u &lt; 2f</span> 时成倒立、
+              <select id="t1_c3_s3" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="缩小">缩小</option><option value="等大">等大</option><option value="放大">放大</option>
+              </select>
+              的实像。因此，
+              <select id="t1_c_div_sz" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-amber-300 font-semibold">
+                <option value="">请选择分界点</option><option value="二倍焦距处(u=2f)">二倍焦距处 (u = 2f)</option><option value="一倍焦距处(u=f)">一倍焦距处 (u = f)</option>
+              </select>
+              是成放大实像与缩小实像的分界点。在成实像时，随着物距 u 减小（物近），清晰像的像距 v
+              <select id="t1_c4_v" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="增大">增大（像远）</option><option value="减小">减小（像近）</option>
+              </select>，像高 h'
+              <select id="t1_c4_h" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-emerald-300 font-semibold">
+                <option value="">请选择</option><option value="变大">变大（像变大）</option><option value="变小">变小（像变小）</option>
+              </select>。
+            </div>
+
+            <div class="pt-1">
+              <label for="t1_summary" class="block font-bold text-slate-200 mb-1">
+                ✍️（3）自主归纳总结：请根据你的实验数据，用完整的语言总结“凸透镜所成像的特点与物距之间的关系”：
+              </label>
+              <textarea id="t1_summary" rows="2" placeholder="例如：当凸透镜焦距一定时，物距 u>2f 成倒立缩小实像；u=2f 成倒立等大实像；f<u<2f 成倒立放大实像；u<f 成正立放大虚像。成实像时物近像远像变大..." class="task-field w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white leading-relaxed focus:outline-none focus:border-emerald-500"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 探究任务二：研究像的大小和凸透镜焦距之间的关系 ==================== -->
+      <div class="bg-slate-950/70 rounded-2xl border border-sky-500/30 p-4 sm:p-5 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div class="flex items-center gap-2.5">
+            <span class="w-7 h-7 rounded-xl bg-sky-600 text-white font-bold text-sm flex items-center justify-center shadow">2</span>
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-sky-400">探究任务二：研究像的大小和凸透镜焦距之间的关系</h3>
+              <p class="text-xs text-slate-400">实验器材设定：对比 <strong class="text-amber-300">凸透镜 A（f = 5.0 cm）</strong> 与 <strong class="text-sky-300">凸透镜 B（f = 10.0 cm）</strong>，控制物距 u 与物高 h = 2.0 cm 不变。</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="setBenchLens(5.0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-300 text-xs font-semibold transition">选用透镜 A (f=5cm)</button>
+            <button onclick="setBenchLens(10.0)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-sky-300 text-xs font-semibold transition">选用透镜 B (f=10cm)</button>
+          </div>
+        </div>
+
+        <!-- 2.1 区分自变量、因变量、控制变量与清晰测量要求 -->
+        <div class="space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-xs">步骤 2.1</span>
+            <span>明确实验变量与操作规范（会区分自变量和因变量 · 知道实虚像判断与清晰测量）</span>
+          </h4>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+              <div class="font-semibold text-slate-200">1. 在研究“像的大小和凸透镜焦距之间的关系”时，我们主动操纵改变的<span class="text-sky-400">自变量</span>是：</div>
+              <div class="space-y-1.5 text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_indep" value="凸透镜的焦距f" class="task-field mt-0.5 accent-sky-500" /> <span>A. 凸透镜的焦距 f（分别选用 f = 5.0 cm 和 f = 10.0 cm 的凸透镜）</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_indep" value="物距u" class="task-field mt-0.5 accent-sky-500" /> <span>B. 物距 u（光源到凸透镜的距离）</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_indep" value="像距v" class="task-field mt-0.5 accent-sky-500" /> <span>C. 像距 v（毛玻璃屏到凸透镜的距离）</span></label>
+              </div>
+            </div>
+
+            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+              <div class="font-semibold text-slate-200">2. 本探究任务中，我们需要观察和测量的<span class="text-sky-400">因变量</span>是：</div>
+              <div class="space-y-1.5 text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_dep" value="像的大小h'及像距v" class="task-field mt-0.5 accent-sky-500" /> <span>A. 像的大小（清晰像的像高 h'）以及对应的清晰像距 v、成像性质</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_dep" value="物距u" class="task-field mt-0.5 accent-sky-500" /> <span>B. 物距 u（光源到凸透镜的距离）</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_dep" value="物高h" class="task-field mt-0.5 accent-sky-500" /> <span>C. F 光源本身的物理高度 h</span></label>
+              </div>
+            </div>
+
+            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+              <div class="font-semibold text-slate-200">3. 【控制变量】在更换不同焦距的凸透镜进行对比实验时，必须保持不变的量是：</div>
+              <div class="space-y-1.5 text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_ctrl" value="物距u和物高h不变" class="task-field mt-0.5 accent-sky-500" /> <span>A. 保持<strong>物距 u</strong>（光源位置）和<strong>物体的大小</strong>（h = 2.0 cm）不变</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_ctrl" value="像距v不变" class="task-field mt-0.5 accent-sky-500" /> <span>B. 保持像距 v（毛玻璃屏位置）固定不动，同时改变光源位置</span></label>
+              </div>
+            </div>
+
+            <div class="bg-slate-900 p-3.5 rounded-xl border border-slate-800 space-y-2">
+              <div class="font-semibold text-slate-200">4. 【清晰测量与虚实判断】保持物距 u 不变，把凸透镜 A (f=5cm) 换成凸透镜 B (f=10cm) 后，原毛玻璃屏上的像变模糊了，此时必须怎么做才能测量像高？</div>
+              <div class="space-y-1.5 text-slate-300">
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_clear_rule" value="重新调屏至像最清晰再测量" class="task-field mt-0.5 accent-sky-500" /> <span>A. 必须重新移动毛玻璃屏，直到屏上再次承接到<strong>最清晰的实像</strong>后再测量像高 h'（若屏上无法承接则拆屏透过透镜观察虚像）</span></label>
+                <label class="flex items-start gap-2 cursor-pointer"><input type="radio" name="t2_clear_rule" value="不调光屏直接测模糊光斑" class="task-field mt-0.5 accent-sky-500" /> <span>B. 不能移动毛玻璃屏，直接用直尺测量屏上模糊绿光团的高度</span></label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2.2 操纵自变量 f（控制物距 u 不变），在像清晰可见时测量因变量（数据表 2） -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-xs">步骤 2.2</span>
+              <span>操纵自变量（焦距 f），在<strong class="text-amber-300">像清晰可见时</strong>解锁并测量像的大小（两组控制物距对比实验）</span>
+            </h4>
+            <span class="text-[11px] text-sky-300 bg-sky-950/60 border border-sky-700/50 px-2.5 py-1 rounded-lg">
+              💡 对比组一固定 u = 30.0 cm；对比组二固定 u = 15.0 cm。换透镜后必须重新移动光屏使像最清晰再解锁！
+            </span>
+          </div>
+
+          <div class="overflow-x-auto rounded-xl border border-slate-800 bg-slate-900">
+            <table class="w-full text-xs text-left border-collapse min-w-[860px]">
+              <thead>
+                <tr class="bg-slate-800/90 text-slate-300 border-b border-slate-700">
+                  <th class="py-2.5 px-3">对比组与控制变量<br><span class="text-[10px] text-slate-400">（控制物距 u 不变）</span></th>
+                  <th class="py-2.5 px-3">自变量：凸透镜焦距 f<br><span class="text-[10px] text-sky-400">（操纵切换透镜 A / B）</span></th>
+                  <th class="py-2.5 px-3">操纵自变量 &amp; 清晰度校验门控<br><span class="text-[10px] text-amber-300">（必须在像清晰可见时解锁）</span></th>
+                  <th class="py-2.5 px-2.5">光屏承接与虚实<br><span class="text-[10px] text-slate-400">（实/虚像判断）</span></th>
+                  <th class="py-2.5 px-2.5">清晰时像距 v<br><span class="text-[10px] text-slate-400">(cm)</span></th>
+                  <th class="py-2.5 px-2.5">清晰时像高 h'<br><span class="text-[10px] text-emerald-300">(cm, 核心因变量)</span></th>
+                  <th class="py-2.5 px-2.5">像的大小性质<br><span class="text-[10px] text-slate-400">（与物高2.0cm比）</span></th>
+                  <th class="py-2.5 px-2.5">核对读数</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800">
+                <!-- 实验 2-1: u = 30.0 cm, f = 5.0 cm -->
+                <tr id="row-t2_r1" class="hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3 font-semibold text-slate-200" rowspan="2">
+                    <div class="text-sky-300 font-bold">对比组一</div>
+                    <div>固定 u = 30.0 cm</div>
+                    <div class="text-[11px] text-slate-400">（光源均在 20.0 cm）</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="font-bold text-amber-300">实验 2-1：透镜 A (f = 5.0 cm)</div>
+                    <div class="text-[11px] text-slate-400">u = 30.0 cm &gt; 2f</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="setupTrialBench('t2_r1')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-semibold transition">
+                        ① 操纵自变量
+                      </button>
+                      <button id="btn-unlock-t2_r1" onclick="verifyAndUnlockRow('t2_r1')" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition">
+                        ② 像已清晰·解锁
+                      </button>
+                    </div>
+                    <div id="status-t2_r1" class="mt-1 text-[11px] text-amber-300 font-medium">🔒 待在像清晰可见时解锁测量</div>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t2_r1_type" data-row="t2_r1" disabled class="task-field row-input-t2_r1 w-28 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="能承接·实像">能承接·实像</option>
+                      <option value="不能承接·虚像">不能承接·虚像</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t2_r1_v" data-row="t2_r1" disabled type="text" placeholder="读数 v" class="task-field row-input-t2_r1 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t2_r1_h" data-row="t2_r1" disabled type="text" placeholder="直尺 h'" class="task-field row-input-t2_r1 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t2_r1_size" data-row="t2_r1" disabled class="task-field row-input-t2_r1 w-24 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="倒立缩小">倒立缩小</option>
+                      <option value="倒立等大">倒立等大</option>
+                      <option value="倒立放大">倒立放大</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <button onclick="checkRowAccuracy('t2_r1')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-700 transition">核对</button>
+                    <div id="check-t2_r1" class="text-[10px] mt-0.5 text-slate-400"></div>
+                  </td>
+                </tr>
+
+                <!-- 实验 2-2: u = 30.0 cm, f = 10.0 cm -->
+                <tr id="row-t2_r2" class="hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3">
+                    <div class="font-bold text-sky-300">实验 2-2：透镜 B (f = 10.0 cm)</div>
+                    <div class="text-[11px] text-slate-400">u = 30.0 cm &gt; 2f</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="setupTrialBench('t2_r2')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-semibold transition">
+                        ① 操纵自变量
+                      </button>
+                      <button id="btn-unlock-t2_r2" onclick="verifyAndUnlockRow('t2_r2')" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition">
+                        ② 像已清晰·解锁
+                      </button>
+                    </div>
+                    <div id="status-t2_r2" class="mt-1 text-[11px] text-amber-300 font-medium">🔒 待在像清晰可见时解锁测量</div>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t2_r2_type" data-row="t2_r2" disabled class="task-field row-input-t2_r2 w-28 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="能承接·实像">能承接·实像</option>
+                      <option value="不能承接·虚像">不能承接·虚像</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t2_r2_v" data-row="t2_r2" disabled type="text" placeholder="读数 v" class="task-field row-input-t2_r2 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t2_r2_h" data-row="t2_r2" disabled type="text" placeholder="直尺 h'" class="task-field row-input-t2_r2 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t2_r2_size" data-row="t2_r2" disabled class="task-field row-input-t2_r2 w-24 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="倒立缩小">倒立缩小</option>
+                      <option value="倒立等大">倒立等大</option>
+                      <option value="倒立放大">倒立放大</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <button onclick="checkRowAccuracy('t2_r2')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-700 transition">核对</button>
+                    <div id="check-t2_r2" class="text-[10px] mt-0.5 text-slate-400"></div>
+                  </td>
+                </tr>
+
+                <!-- 实验 2-3: u = 15.0 cm, f = 5.0 cm -->
+                <tr id="row-t2_r3" class="hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3 font-semibold text-slate-200" rowspan="2">
+                    <div class="text-emerald-300 font-bold">对比组二</div>
+                    <div>固定 u = 15.0 cm</div>
+                    <div class="text-[11px] text-slate-400">（光源均在 35.0 cm）</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="font-bold text-amber-300">实验 2-3：透镜 A (f = 5.0 cm)</div>
+                    <div class="text-[11px] text-slate-400">u = 15.0 cm（u &gt; 2f）</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="setupTrialBench('t2_r3')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-semibold transition">
+                        ① 操纵自变量
+                      </button>
+                      <button id="btn-unlock-t2_r3" onclick="verifyAndUnlockRow('t2_r3')" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition">
+                        ② 像已清晰·解锁
+                      </button>
+                    </div>
+                    <div id="status-t2_r3" class="mt-1 text-[11px] text-amber-300 font-medium">🔒 待在像清晰可见时解锁测量</div>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t2_r3_type" data-row="t2_r3" disabled class="task-field row-input-t2_r3 w-28 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="能承接·实像">能承接·实像</option>
+                      <option value="不能承接·虚像">不能承接·虚像</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t2_r3_v" data-row="t2_r3" disabled type="text" placeholder="读数 v" class="task-field row-input-t2_r3 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t2_r3_h" data-row="t2_r3" disabled type="text" placeholder="直尺 h'" class="task-field row-input-t2_r3 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t2_r3_size" data-row="t2_r3" disabled class="task-field row-input-t2_r3 w-24 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="倒立缩小">倒立缩小</option>
+                      <option value="倒立等大">倒立等大</option>
+                      <option value="倒立放大">倒立放大</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <button onclick="checkRowAccuracy('t2_r3')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-700 transition">核对</button>
+                    <div id="check-t2_r3" class="text-[10px] mt-0.5 text-slate-400"></div>
+                  </td>
+                </tr>
+
+                <!-- 实验 2-4: u = 15.0 cm, f = 10.0 cm -->
+                <tr id="row-t2_r4" class="hover:bg-slate-800/40">
+                  <td class="py-2.5 px-3">
+                    <div class="font-bold text-sky-300">实验 2-4：透镜 B (f = 10.0 cm)</div>
+                    <div class="text-[11px] text-slate-400">u = 15.0 cm（f &lt; u &lt; 2f）</div>
+                  </td>
+                  <td class="py-2.5 px-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <button onclick="setupTrialBench('t2_r4')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-sky-300 font-semibold transition">
+                        ① 操纵自变量
+                      </button>
+                      <button id="btn-unlock-t2_r4" onclick="verifyAndUnlockRow('t2_r4')" class="px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition">
+                        ② 像已清晰·解锁
+                      </button>
+                    </div>
+                    <div id="status-t2_r4" class="mt-1 text-[11px] text-amber-300 font-medium">🔒 待在像清晰可见时解锁测量</div>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t2_r4_type" data-row="t2_r4" disabled class="task-field row-input-t2_r4 w-28 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="能承接·实像">能承接·实像</option>
+                      <option value="不能承接·虚像">不能承接·虚像</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t2_r4_v" data-row="t2_r4" disabled type="text" placeholder="读数 v" class="task-field row-input-t2_r4 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <input id="t2_r4_h" data-row="t2_r4" disabled type="text" placeholder="直尺 h'" class="task-field row-input-t2_r4 w-16 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 font-mono text-white disabled:opacity-40" />
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <select id="t2_r4_size" data-row="t2_r4" disabled class="task-field row-input-t2_r4 w-24 rounded-lg bg-slate-950 border border-slate-700 px-2 py-1 text-white disabled:opacity-40">
+                      <option value="">请选择</option>
+                      <option value="倒立缩小">倒立缩小</option>
+                      <option value="倒立等大">倒立等大</option>
+                      <option value="倒立放大">倒立放大</option>
+                    </select>
+                  </td>
+                  <td class="py-2.5 px-2.5">
+                    <button onclick="checkRowAccuracy('t2_r4')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-emerald-600 text-slate-200 hover:text-white border border-slate-700 transition">核对</button>
+                    <div id="check-t2_r4" class="text-[10px] mt-0.5 text-slate-400"></div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 2.3 根据实验结果归纳结论（任务二） -->
+        <div class="space-y-3">
+          <h4 class="text-xs sm:text-sm font-bold text-slate-200 flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 text-xs">步骤 2.3</span>
+            <span>根据实验结果归纳结论（像的大小和凸透镜焦距 f 之间的关系）</span>
+          </h4>
+
+          <div class="bg-slate-900 p-4 rounded-xl border border-slate-800 space-y-3 text-xs leading-7 text-slate-200">
+            <div>
+              <strong>（1）同物距下不同焦距的数据对比：</strong>
+              ① 在对比组一中（保持物距 <span class="font-mono text-sky-300">u = 30.0 cm</span> 不变），当凸透镜焦距 f 由 <span class="font-mono">5.0 cm</span> 换成 <span class="font-mono">10.0 cm</span> 时，清晰实像的像高 h' 由 <span class="font-mono">0.4 cm</span> 变为 <span class="font-mono">1.0 cm</span>，像变
+              <select id="t2_c1_h" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-sky-300 font-semibold">
+                <option value="">请选择</option><option value="大">大</option><option value="小">小</option>
+              </select>
+              了；<br />
+              ② 在对比组二中（保持物距 <span class="font-mono text-emerald-300">u = 15.0 cm</span> 不变），当凸透镜焦距 f 由 <span class="font-mono">5.0 cm</span> 换成 <span class="font-mono">10.0 cm</span> 时，清晰实像的像高 h' 由 <span class="font-mono">1.0 cm</span> 变为 <span class="font-mono">4.0 cm</span>，像不仅变
+              <select id="t2_c2_h" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-sky-300 font-semibold">
+                <option value="">请选择</option><option value="大">大</option><option value="小">小</option>
+              </select>
+              了，而且所成实像的性质由倒立
+              <select id="t2_c2_s1" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-sky-300 font-semibold">
+                <option value="">请选择</option><option value="缩小">缩小</option><option value="放大">放大</option>
+              </select>
+              实像变成了倒立
+              <select id="t2_c2_s2" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-sky-300 font-semibold">
+                <option value="">请选择</option><option value="放大">放大</option><option value="缩小">缩小</option>
+              </select>
+              实像。
+            </div>
+
+            <div>
+              <strong>（2）一般规律归纳：</strong>
+              当物体的大小和物距 u 保持不变（且 <span class="font-mono">u &gt; f</span> 成实像）时，凸透镜的焦距 f 越<strong>大</strong>，清晰实像的像距 v 越
+              <select id="t2_c3_v" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-amber-300 font-semibold">
+                <option value="">请选择</option><option value="大">大</option><option value="小">小</option>
+              </select>，所成像的大小（像高 h'）越
+              <select id="t2_c3_h" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-amber-300 font-semibold">
+                <option value="">请选择</option><option value="大">大</option><option value="小">小</option>
+              </select>；反之，凸透镜的焦距 f 越<strong>小</strong>，所成的实像越
+              <select id="t2_c3_h2" class="task-field rounded bg-slate-950 border border-slate-700 px-2 py-0.5 text-amber-300 font-semibold">
+                <option value="">请选择</option><option value="小">小</option><option value="大">大</option>
+              </select>。
+            </div>
+
+            <div class="pt-1">
+              <label for="t2_summary" class="block font-bold text-slate-200 mb-1">
+                ✍️（3）自主归纳总结：请根据实验结果，用完整的物理语言总结“像的大小和凸透镜焦距 f 之间的关系”（需说明控制不变的量及实验结论）：
+              </label>
+              <textarea id="t2_summary" rows="2" placeholder="例如：在保持物体大小和物距 u 不变（且 u>f 成实像）的条件下，凸透镜的焦距 f 越大，所成清晰实像的像距 v 越大，像的大小（像高 h'）也越大..." class="task-field w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-white leading-relaxed focus:outline-none focus:border-sky-500"></textarea>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 自检诊断与最终提交栏 -->
+      <div id="diagnostic-box" class="hidden rounded-xl p-3.5 border border-slate-700 bg-slate-950 text-xs space-y-1.5"></div>
+
+      <div class="bg-gradient-to-r from-slate-950 via-emerald-950/40 to-slate-950 p-4 rounded-2xl border border-emerald-500/40 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div class="space-y-1">
+          <div id="submit-status-text" class="text-xs sm:text-sm font-semibold text-slate-200">
+            准备好后，请确认已填写“学生姓名”与“班级”，点击右侧按钮将探究结果提交至教师后端。
+          </div>
+          <div class="text-[11px] text-slate-400">
+            系统会同时上传你的变量分析、清晰像实测解锁记录、实验数据表及归纳结论（同一姓名 2 小时内重复提交会自动覆盖更新）。
+          </div>
+        </div>
+        <button id="btn-submit-backend" onclick="submitTaskToBackend()" class="px-6 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 active:scale-95 text-white font-bold text-sm shadow-lg shadow-emerald-600/25 transition shrink-0 cursor-pointer">
+          🚀 提交探究任务给老师
+        </button>
+      </div>
+    </section>
   </main>
+
+  <!-- ==================== 教师后台查看提交弹窗（连接 /api/teacher/login 与 /api/submissions） ==================== -->
+  <div id="teacher-modal" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-3 sm:p-6">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-950 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="text-base font-bold text-white">👩‍🏫 教师后台 —— 5.3 凸透镜成像规律探究任务提交汇总</h3>
+          <p class="text-xs text-slate-400">实时连接后端 SQLite 数据库 (/api/submissions)</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div id="teacher-toolbar" class="hidden flex flex-wrap items-center gap-2">
+            <input id="teacher-search" type="text" placeholder="按姓名或班级筛选..." oninput="loadTeacherSubmissions()" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-white" />
+            <button onclick="loadTeacherSubmissions()" class="px-3 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">刷新</button>
+            <button onclick="exportTeacherCsv()" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">导出 CSV</button>
+            <button onclick="teacherLogout()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs transition">退出登录</button>
+          </div>
+          <button onclick="closeTeacherModal()" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white text-xs font-bold transition">✕ 关闭</button>
+        </div>
+      </div>
+
+      <div class="p-5 overflow-y-auto flex-1 space-y-4">
+        <!-- 登录框 -->
+        <div id="teacher-login-box" class="max-w-sm mx-auto my-8 bg-slate-950 p-5 rounded-2xl border border-slate-800 space-y-3">
+          <h4 class="text-sm font-bold text-white">教师身份验证</h4>
+          <p class="text-xs text-slate-400">请输入教师账号和密码查看学生实验数据与结论归纳</p>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">账号</label>
+            <input id="t-login-user" type="text" placeholder="请输入教师账号" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+          </div>
+          <div>
+            <label class="block text-xs text-slate-300 mb-1">密码</label>
+            <input id="t-login-pass" type="password" placeholder="请输入教师密码" onkeydown="if(event.key==='Enter')teacherLogin()" class="w-full rounded-lg bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white" />
+          </div>
+          <div id="t-login-err" class="hidden text-xs text-rose-400 font-semibold"></div>
+          <button onclick="teacherLogin()" id="btn-t-login" class="w-full py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs transition">
+            登录查看提交记录
+          </button>
+        </div>
+
+        <!-- 提交列表 -->
+        <div id="teacher-list-box" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-950 px-4 py-2.5 rounded-xl border border-slate-800 text-xs">
+            <div>当前实验共收到 <strong id="t-total-count" class="text-emerald-400 font-mono text-sm">0</strong> 份学生提交</div>
+            <div id="t-status-msg" class="text-slate-400"></div>
+          </div>
+          <div id="t-submissions-container" class="space-y-3"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     // ==================== 全局状态与常量 ====================
@@ -1542,6 +2442,7 @@
 
       if (bench3D) bench3D.updatePhysics();
       drawObsCanvas();
+      updateClarityGateUI();
     }
 
     function setSourcePos(cm) {
@@ -1855,13 +2756,15 @@
       ctx.lineWidth = 1;
       ctx.stroke();
 
-      // 计算直尺 0 cm 基准位置（成实像时默认对齐像的顶端，方便直接从 0 读出像高）
+      // 计算直尺 0 cm 基准位置（仅当实像已调清晰 diff <= 0.35 时，直尺 0 刻度才自动对齐像的顶端，强制学生必须在像清晰可见时再测量）
       const hasRealImg = state.benchSourceOn && u > f + 0.35;
       const vIdeal = hasRealImg ? (u * f) / (u - f) : 0;
+      const vActualForRuler = scrPos - LENS_CENTER_CM;
+      const isSharpRealImg = hasRealImg && Math.abs(vActualForRuler - vIdeal) <= 0.35;
       const mag = hasRealImg ? vIdeal / u : 1;
       const imgHeightCm = OBJ_HEIGHT_CM * mag;
       const imgPxH = imgHeightCm * pxPerCm;
-      const rulerZeroY = (hasRealImg ? (cy - imgPxH * 0.5) : cy) + state.rulerOffsetPx;
+      const rulerZeroY = (isSharpRealImg ? (cy - imgPxH * 0.5) : cy) + state.rulerOffsetPx;
 
       ctx.strokeStyle = '#475569';
       ctx.fillStyle = '#0f172a';
@@ -1946,9 +2849,21 @@
           hintEl.innerHTML = `已找到最清晰的倒立绿光 F 实像！顺着<strong>绿色对齐延长线</strong>可直接从右侧直尺读出像高（亦可上下拖动直尺对零）。`;
         } else {
           const dirTip = vActual < vIdeal ? '向右（远离透镜）' : '向左（靠近透镜）';
-          badgeEl.textContent = '点阵较模糊 · 继续调屏';
+          // 在毛玻璃屏底部绘制醒目的“像未清晰，禁止测量”提示条
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+          ctx.beginPath();
+          ctx.roundRect(pad + 8, h - pad - 30, scrW - 16, 22, 6);
+          ctx.fill();
+          ctx.fillStyle = '#fcd34d';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('⚠️ 像尚未清晰，不可测量！请移动光屏至像最清晰', pad + scrW * 0.5, h - pad - 15);
+          ctx.restore();
+
+          badgeEl.textContent = '点阵较模糊 · 禁止测量';
           badgeEl.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/30';
-          hintEl.innerHTML = `当前毛玻璃屏上的绿光点阵较模糊，请把光屏<strong>${dirTip}</strong>移动，待像边缘最清晰后即可引出对齐虚线读数！`;
+          hintEl.innerHTML = `当前毛玻璃屏上的绿光点阵较模糊（<strong>不可在像模糊时测量像距与像高</strong>），请把光屏<strong>${dirTip}</strong>移动，待像边缘最清晰后再测量！`;
         }
       } else {
         // 物体位于焦点上 (u = f) 或焦距以内 (u < f)：毛玻璃屏上啥也看不清，只有模糊绿光
@@ -2033,6 +2948,940 @@
       window.addEventListener('touchend', onUp);
     }
 
+    // ==================== 科学探究任务与清晰像实测门控系统 ====================
+    const TASK_STORAGE_KEY = 'convex_image_inquiry_task_v1';
+    const TEACHER_TOKEN_KEY = 'teacher_auth_token_v1';
+
+    // 8 组探究实验行的物理条件与标准答案定义
+    const TRIAL_SPECS = {
+      t1_r1: {
+        task: 1,
+        label: '实验 1-1 (f=5.0cm, u=15.0cm)',
+        focal: 5.0,
+        u: 15.0,
+        initUnfocusedScr: 64.0,
+        expectVirtual: false,
+        vIdeal: 7.5,
+        hIdeal: 1.0,
+        screenAns: '能承接',
+        orientAns: '倒立',
+        sizeAns: '缩小',
+        typeAns: '实像'
+      },
+      t1_r2: {
+        task: 1,
+        label: '实验 1-2 (f=5.0cm, u=10.0cm)',
+        focal: 5.0,
+        u: 10.0,
+        initUnfocusedScr: 66.5,
+        expectVirtual: false,
+        vIdeal: 10.0,
+        hIdeal: 2.0,
+        screenAns: '能承接',
+        orientAns: '倒立',
+        sizeAns: '等大',
+        typeAns: '实像'
+      },
+      t1_r3: {
+        task: 1,
+        label: '实验 1-3 (f=5.0cm, u=7.5cm)',
+        focal: 5.0,
+        u: 7.5,
+        initUnfocusedScr: 58.0,
+        expectVirtual: false,
+        vIdeal: 15.0,
+        hIdeal: 4.0,
+        screenAns: '能承接',
+        orientAns: '倒立',
+        sizeAns: '放大',
+        typeAns: '实像'
+      },
+      t1_r4: {
+        task: 1,
+        label: '实验 1-4 (f=5.0cm, u=3.5cm)',
+        focal: 5.0,
+        u: 3.5,
+        initUnfocusedScr: 60.0,
+        expectVirtual: true,
+        vIdeal: null,
+        hIdeal: null,
+        screenAns: '不能承接',
+        orientAns: '正立',
+        sizeAns: '放大',
+        typeAns: '虚像'
+      },
+      t2_r1: {
+        task: 2,
+        label: '实验 2-1 (u=30.0cm, f=5.0cm)',
+        focal: 5.0,
+        u: 30.0,
+        initUnfocusedScr: 62.5,
+        expectVirtual: false,
+        vIdeal: 6.0,
+        hIdeal: 0.4,
+        typeAns: '能承接·实像',
+        sizeAns: '倒立缩小'
+      },
+      t2_r2: {
+        task: 2,
+        label: '实验 2-2 (u=30.0cm, f=10.0cm)',
+        focal: 10.0,
+        u: 30.0,
+        initUnfocusedScr: 56.0,
+        expectVirtual: false,
+        vIdeal: 15.0,
+        hIdeal: 1.0,
+        typeAns: '能承接·实像',
+        sizeAns: '倒立缩小'
+      },
+      t2_r3: {
+        task: 2,
+        label: '实验 2-3 (u=15.0cm, f=5.0cm)',
+        focal: 5.0,
+        u: 15.0,
+        initUnfocusedScr: 64.0,
+        expectVirtual: false,
+        vIdeal: 7.5,
+        hIdeal: 1.0,
+        typeAns: '能承接·实像',
+        sizeAns: '倒立缩小'
+      },
+      t2_r4: {
+        task: 2,
+        label: '实验 2-4 (u=15.0cm, f=10.0cm)',
+        focal: 10.0,
+        u: 15.0,
+        initUnfocusedScr: 62.0,
+        expectVirtual: false,
+        vIdeal: 30.0,
+        hIdeal: 4.0,
+        typeAns: '能承接·实像',
+        sizeAns: '倒立放大'
+      }
+    };
+
+    const verifiedRows = {
+      t1_r1: false,
+      t1_r2: false,
+      t1_r3: false,
+      t1_r4: false,
+      t2_r1: false,
+      t2_r2: false,
+      t2_r3: false,
+      t2_r4: false
+    };
+
+    // 判断当前 3D 实验台上像是否清晰可见
+    function getBenchClarityState() {
+      const f = state.benchFocal;
+      const u = +(LENS_CENTER_CM - state.benchSrcPos).toFixed(1);
+      const vActual = +(state.benchScrPos - LENS_CENTER_CM).toFixed(1);
+
+      if (!state.benchSourceOn) {
+        return {
+          isClear: false,
+          mode: 'power_off',
+          f, u, vActual,
+          reason: 'F 光源尚未通电，请先点击 3D 光源盒上的红色开关打开电源！'
+        };
+      }
+
+      if (Math.abs(u - f) <= 0.35) {
+        return {
+          isClear: false,
+          mode: 'at_focus',
+          f, u, vActual,
+          reason: `当前 u = ${u.toFixed(1)} cm = f（焦点处），折射光平行射出，不成像（只有模糊绿光），无法测量像的属性。`
+        };
+      }
+
+      if (u > f + 0.35) {
+        if (state.benchScreenRemoved) {
+          return {
+            isClear: false,
+            mode: 'real_no_screen',
+            f, u, vActual,
+            reason: `当前 u = ${u.toFixed(1)} cm > f 成实像，毛玻璃屏已被拆下！请点击“🧩 装回毛玻璃屏”并在屏上调出最清晰的实像后再测量。`
+          };
+        }
+        const vIdeal = (u * f) / (u - f);
+        const diff = Math.abs(vActual - vIdeal);
+        if (diff <= 0.35) {
+          const hIdeal = +(OBJ_HEIGHT_CM * (vIdeal / u)).toFixed(2);
+          return {
+            isClear: true,
+            mode: 'real_clear',
+            f, u, vActual,
+            vIdeal: +vIdeal.toFixed(1),
+            hIdeal,
+            reason: `当前毛玻璃屏上的倒立实像已调至最清晰（f=${f.toFixed(1)}cm, u=${u.toFixed(1)}cm），可以读取像距与像高！`
+          };
+        } else {
+          const dir = vActual < vIdeal ? '向右（增大像距）' : '向左（减小像距）';
+          return {
+            isClear: false,
+            mode: 'real_blurry',
+            f, u, vActual,
+            vIdeal: +vIdeal.toFixed(1),
+            reason: `当前毛玻璃屏上的像还处于模糊状态！必须在像清晰可见时才能测量像的属性，请将毛玻璃屏${dir}移动直到点阵 F 边缘最清晰。`
+          };
+        }
+      } else {
+        // u < f 成虚像
+        if (!state.benchScreenRemoved) {
+          return {
+            isClear: false,
+            mode: 'virtual_on_screen',
+            f, u, vActual,
+            reason: `当前 u = ${u.toFixed(1)} cm < f 成虚像，毛玻璃屏上无法承接到虚像（只有模糊绿光）！请点击顶部“🧩 拆卸毛玻璃屏”透过凸透镜观察清晰的虚像后再解锁记录。`
+          };
+        }
+        return {
+          isClear: true,
+          mode: 'virtual_clear',
+          f, u, vActual: null,
+          reason: `当前已拆下毛玻璃屏，透过凸透镜清晰观察到正立、放大的虚像（f=${f.toFixed(1)}cm, u=${u.toFixed(1)}cm），可以记录虚像属性！`
+        };
+      }
+    }
+
+    // 更新右侧面板的实时清晰度门控提示卡
+    function updateClarityGateUI() {
+      const card = document.getElementById('clarity-gate-card');
+      const title = document.getElementById('clarity-gate-title');
+      const cond = document.getElementById('clarity-gate-cond');
+      const desc = document.getElementById('clarity-gate-desc');
+      const btn = document.getElementById('btn-quick-unlock-row');
+      if (!card || !title || !cond || !desc || !btn) return;
+
+      const cs = getBenchClarityState();
+      cond.textContent = `f=${cs.f.toFixed(1)}cm, u=${cs.u.toFixed(1)}cm`;
+      desc.textContent = cs.reason;
+
+      if (cs.isClear) {
+        card.className = 'rounded-xl p-2.5 border border-emerald-500/40 bg-emerald-950/30 space-y-2 text-xs';
+        title.className = 'font-bold text-emerald-300';
+        title.textContent = cs.mode === 'virtual_clear'
+          ? '🟢 虚像清晰可见（透过透镜）· 允许记录'
+          : '🟢 实像边缘最清晰（毛玻璃屏）· 允许测量';
+        btn.className = 'w-full py-1.5 px-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shadow transition cursor-pointer';
+      } else {
+        card.className = 'rounded-xl p-2.5 border border-amber-500/40 bg-amber-950/30 space-y-2 text-xs';
+        title.className = 'font-bold text-amber-300';
+        title.textContent = '🟠 像尚未清晰可见 · 禁止测量像的属性';
+        btn.className = 'w-full py-1.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-200 border border-amber-600/40 font-semibold text-xs transition cursor-pointer';
+      }
+    }
+
+    // 点击表格中的「① 操纵自变量」：自动设置该行的透镜 f 与物距 u，但故意把光屏放在未合焦位置，让学生亲自调清晰
+    function setupTrialBench(rowId) {
+      const spec = TRIAL_SPECS[rowId];
+      if (!spec) return;
+
+      state.benchSourceOn = true;
+      state.benchFocal = spec.focal;
+      document.getElementById('btn-lens-a').className = spec.focal === 5.0
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+      document.getElementById('btn-lens-b').className = spec.focal === 10.0
+        ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 shadow transition'
+        : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white transition';
+
+      state.benchSrcPos = LENS_CENTER_CM - spec.u;
+      state.benchScrPos = spec.initUnfocusedScr;
+      // 初始均装上毛玻璃屏，让学生先观察光屏能否承接，再移动光屏调清晰（或 u<f 时拆下光屏观察虚像）
+      if (state.benchScreenRemoved) {
+        toggleBenchScreen();
+      } else {
+        syncBenchUI();
+      }
+
+      document.getElementById('threeContainer').scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (spec.expectVirtual) {
+        showToast(`已操纵自变量至 ${spec.label}！请先移动毛玻璃屏观察能否承接到像，再点击“🧩 拆卸毛玻璃屏”透过凸透镜看清虚像后解锁！`);
+      } else {
+        showToast(`已操纵自变量至 ${spec.label}！当前毛玻璃屏上的像还很模糊，请移动毛玻璃屏直到像最清晰可见，再点击“② 像已清晰·解锁”！`);
+      }
+    }
+
+    // 更新某一行的解锁 UI 状态
+    function applyRowUnlockUI(rowId, unlocked) {
+      verifiedRows[rowId] = !!unlocked;
+      const inputs = document.querySelectorAll(`.row-input-${rowId}`);
+      inputs.forEach(el => {
+        el.disabled = !unlocked;
+      });
+
+      const statusEl = document.getElementById(`status-${rowId}`);
+      const btnEl = document.getElementById(`btn-unlock-${rowId}`);
+      if (statusEl) {
+        if (unlocked) {
+          statusEl.className = 'mt-1 text-[11px] text-emerald-400 font-semibold';
+          statusEl.textContent = '✓ 已在像清晰可见时解锁测量';
+        } else {
+          statusEl.className = 'mt-1 text-[11px] text-amber-300 font-medium';
+          statusEl.textContent = rowId === 't1_r4' ? '🔒 需拆下毛玻璃屏看清虚像后解锁' : '🔒 待在像清晰可见时解锁测量';
+        }
+      }
+      if (btnEl) {
+        if (unlocked) {
+          btnEl.textContent = '✓ 已清晰实测';
+          btnEl.className = 'px-2 py-1 rounded-lg bg-emerald-600/30 border border-emerald-500/50 text-emerald-300 font-bold transition';
+        } else {
+          btnEl.textContent = '② 像已清晰·解锁';
+          btnEl.className = 'px-2 py-1 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition';
+        }
+      }
+      updateTaskProgressBadge();
+    }
+
+    // 点击表格中的「② 像已清晰·解锁」：严格校验当前 3D 实验台是否处于该行的自变量条件且像已清晰可见
+    function verifyAndUnlockRow(rowId) {
+      const spec = TRIAL_SPECS[rowId];
+      if (!spec) return;
+
+      const cs = getBenchClarityState();
+      if (Math.abs(cs.f - spec.focal) > 0.1) {
+        showToast(`⚠️ 透镜不匹配：${spec.label} 需要使用焦距 f = ${spec.focal.toFixed(1)} cm 的凸透镜，当前为 f = ${cs.f.toFixed(1)} cm。可先点击该行「① 操纵自变量」。`, true);
+        return;
+      }
+      if (Math.abs(cs.u - spec.u) > 0.25) {
+        showToast(`⚠️ 物距不匹配：${spec.label} 需要将物距调为 u = ${spec.u.toFixed(1)} cm（光源在 ${(50.0 - spec.u).toFixed(1)} cm），当前 u = ${cs.u.toFixed(1)} cm。`, true);
+        return;
+      }
+      if (!cs.isClear) {
+        showToast(`⚠️ 无法解锁测量：${cs.reason}`, true);
+        return;
+      }
+
+      applyRowUnlockUI(rowId, true);
+      // 若为 f=5.0, u=15.0，同时也是任务二的 t2_r3（或 t1_r1），一并记录方便学生对照
+      if (rowId === 't1_r1' && !verifiedRows.t2_r3) {
+        applyRowUnlockUI('t2_r3', true);
+      } else if (rowId === 't2_r3' && !verifiedRows.t1_r1) {
+        applyRowUnlockUI('t1_r1', true);
+      }
+
+      saveTaskForm();
+      showToast(`🎉 验证通过！${spec.label} 的像已清晰可见，已解锁该行因变量测量输入框，请读取标尺和直尺并填入数据。`);
+    }
+
+    // 右侧观察窗下方的一键解锁当前匹配实验行按钮
+    function quickUnlockMatchingRows() {
+      const cs = getBenchClarityState();
+      if (!cs.isClear) {
+        showToast(`⚠️ 无法解锁测量：${cs.reason}`, true);
+        return;
+      }
+
+      const matched = [];
+      Object.keys(TRIAL_SPECS).forEach(rowId => {
+        const spec = TRIAL_SPECS[rowId];
+        if (Math.abs(spec.focal - cs.f) <= 0.1 && Math.abs(spec.u - cs.u) <= 0.25) {
+          applyRowUnlockUI(rowId, true);
+          matched.push(spec.label);
+        }
+      });
+
+      saveTaskForm();
+      if (matched.length > 0) {
+        showToast(`🎉 已确认像清晰可见！成功解锁：${matched.join('、')}，请到下方表格填写测得的因变量！`);
+        const firstId = Object.keys(TRIAL_SPECS).find(
+          r => Math.abs(TRIAL_SPECS[r].focal - cs.f) <= 0.1 && Math.abs(TRIAL_SPECS[r].u - cs.u) <= 0.25
+        );
+        if (firstId) {
+          const rowEl = document.getElementById(`row-${firstId}`);
+          if (rowEl) rowEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      } else {
+        showToast(`当前像已清晰 (f=${cs.f.toFixed(1)}cm, u=${cs.u.toFixed(1)}cm)！若要解锁下方任务表，请将物距调至任务表指定值（30.0 / 15.0 / 10.0 / 7.5 / 3.5 cm）。`);
+      }
+    }
+
+    // 核对单行学生的测量与属性判断
+    function checkRowAccuracy(rowId) {
+      const spec = TRIAL_SPECS[rowId];
+      const msgEl = document.getElementById(`check-${rowId}`);
+      if (!spec || !msgEl) return;
+
+      if (!verifiedRows[rowId]) {
+        msgEl.className = 'text-[10px] mt-0.5 text-amber-300';
+        msgEl.textContent = '请先调清晰解锁';
+        showToast('请先在上方实验台将像调至清晰可见，并点击「② 像已清晰·解锁」！', true);
+        return;
+      }
+
+      const errs = [];
+      if (spec.task === 1) {
+        const scrVal = document.getElementById(`${rowId}_screen`).value;
+        const vVal = parseFloat(document.getElementById(`${rowId}_v`).value);
+        const hVal = parseFloat(document.getElementById(`${rowId}_h`).value);
+        const oriVal = document.getElementById(`${rowId}_orient`).value;
+        const sizVal = document.getElementById(`${rowId}_size`).value;
+        const typVal = document.getElementById(`${rowId}_type`).value;
+
+        if (scrVal !== spec.screenAns) errs.push('光屏承接判断有误');
+        if (!spec.expectVirtual) {
+          if (isNaN(vVal) || Math.abs(vVal - spec.vIdeal) > 0.35) errs.push(`像距 v 应为 ${spec.vIdeal.toFixed(1)}`);
+          if (isNaN(hVal) || Math.abs(hVal - spec.hIdeal) > 0.2) errs.push(`像高 h' 应为 ${spec.hIdeal.toFixed(1)}`);
+        }
+        if (oriVal !== spec.orientAns) errs.push('倒正判断有误');
+        if (sizVal !== spec.sizeAns) errs.push('大小判断有误');
+        if (typVal !== spec.typeAns) errs.push('虚实判断有误');
+      } else {
+        const typVal = document.getElementById(`${rowId}_type`).value;
+        const vVal = parseFloat(document.getElementById(`${rowId}_v`).value);
+        const hVal = parseFloat(document.getElementById(`${rowId}_h`).value);
+        const sizVal = document.getElementById(`${rowId}_size`).value;
+
+        if (typVal !== spec.typeAns) errs.push('承接与虚实有误');
+        if (isNaN(vVal) || Math.abs(vVal - spec.vIdeal) > 0.35) errs.push(`像距 v 应为 ${spec.vIdeal.toFixed(1)}`);
+        if (isNaN(hVal) || Math.abs(hVal - spec.hIdeal) > 0.15) errs.push(`像高 h' 应为 ${spec.hIdeal.toFixed(1)}`);
+        if (sizVal !== spec.sizeAns) errs.push('大小性质有误');
+      }
+
+      if (errs.length === 0) {
+        msgEl.className = 'text-[10px] mt-0.5 text-emerald-400 font-bold';
+        msgEl.textContent = '✓ 完全正确';
+        showToast(`🎉 ${spec.label} 的因变量测量值与像的性质判断全部正确！`);
+      } else {
+        msgEl.className = 'text-[10px] mt-0.5 text-rose-400';
+        msgEl.textContent = errs[0];
+        showToast(`核对提示（${spec.label}）：${errs.join('；')}。`, true);
+      }
+    }
+
+    function updateTaskProgressBadge() {
+      const unlockedCount = Object.values(verifiedRows).filter(Boolean).length;
+      const navBadge = document.getElementById('nav-task-badge');
+      const pill = document.getElementById('task-progress-pill');
+      if (navBadge) navBadge.textContent = `${unlockedCount}/8实测`;
+      if (pill) pill.textContent = `清晰像实测解锁：${unlockedCount} / 8 组`;
+    }
+
+    function scrollToTaskSection() {
+      const el = document.getElementById('inquiry-task-section');
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    // ==================== 本地自动保存与恢复 ====================
+    function collectAllTaskAnswers() {
+      const data = {
+        experiment: 'convex_image_experiment',
+        experimentTitle: '5.3 凸透镜成像的规律（3D探究实验）'
+      };
+
+      document.querySelectorAll('.task-field').forEach(el => {
+        if (el.id === 'studentName' || el.id === 'studentClass') return;
+        if (el.type === 'radio') {
+          if (el.checked) data[el.name] = el.value;
+        } else if (el.id) {
+          data[el.id] = el.value.trim();
+        }
+      });
+
+      Object.keys(verifiedRows).forEach(k => {
+        data[`${k}_verified`] = !!verifiedRows[k];
+      });
+
+      const diag = computeTaskDiagnostic();
+      data.verifiedClearCount = `${diag.unlockedCount} / 8`;
+      data.autoScoreSummary = `客观题准确率 ${diag.correctCount}/${diag.totalChecks} (${diag.accuracyPct}%) | 清晰像实测 ${diag.unlockedCount}/8 组`;
+      return data;
+    }
+
+    function saveTaskForm() {
+      try {
+        const payload = {
+          studentName: (document.getElementById('studentName')?.value || ''),
+          studentClass: (document.getElementById('studentClass')?.value || ''),
+          verifiedRows: { ...verifiedRows },
+          fields: {}
+        };
+        document.querySelectorAll('.task-field').forEach(el => {
+          if (el.type === 'radio') {
+            if (el.checked) payload.fields[el.name] = el.value;
+          } else if (el.id) {
+            payload.fields[el.id] = el.value;
+          }
+        });
+        localStorage.setItem(TASK_STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {}
+    }
+
+    function loadTaskForm() {
+      try {
+        const raw = localStorage.getItem(TASK_STORAGE_KEY);
+        if (!raw) return;
+        const payload = JSON.parse(raw);
+        if (payload.verifiedRows) {
+          Object.keys(verifiedRows).forEach(k => {
+            applyRowUnlockUI(k, !!payload.verifiedRows[k]);
+          });
+        }
+        const fields = payload.fields || {};
+        document.querySelectorAll('.task-field').forEach(el => {
+          if (el.type === 'radio') {
+            if (fields[el.name] === el.value) el.checked = true;
+          } else if (el.id && fields[el.id] !== undefined) {
+            el.value = fields[el.id];
+          }
+        });
+      } catch (e) {}
+    }
+
+    function clearTaskForm() {
+      if (!confirm('确定要清空所有已填写的探究任务内容并重新锁定量表吗？')) return;
+      document.querySelectorAll('.task-field').forEach(el => {
+        if (el.type === 'radio') el.checked = false;
+        else if (el.id === 't1_r4_v') el.value = '光屏无法承接';
+        else if (el.id === 't1_r4_h') el.value = '>2.0 (放大)';
+        else el.value = '';
+      });
+      Object.keys(verifiedRows).forEach(k => {
+        applyRowUnlockUI(k, false);
+        const chk = document.getElementById(`check-${k}`);
+        if (chk) chk.textContent = '';
+      });
+      const diagBox = document.getElementById('diagnostic-box');
+      if (diagBox) diagBox.classList.add('hidden');
+      try {
+        localStorage.removeItem(TASK_STORAGE_KEY);
+      } catch (e) {}
+      showToast('已清空探究任务单并重置实测门控锁。');
+    }
+
+    // 计算整份任务单的完成度与准确率诊断
+    function computeTaskDiagnostic() {
+      const radioExpect = {
+        t1_indep: '物距u',
+        t1_dep: '像的特点与像距',
+        t1_ctrl: '焦距f和物高h',
+        t1_rv_method: '光屏能否承接',
+        t1_clear_rule: '必须像清晰可见时再测量',
+        t2_indep: '凸透镜的焦距f',
+        t2_dep: "像的大小h'及像距v",
+        t2_ctrl: '物距u和物高h不变',
+        t2_clear_rule: '重新调屏至像最清晰再测量'
+      };
+
+      const selectExpect = {
+        t1_c1_scr: '能',
+        t1_c1_ori: '倒立',
+        t1_c1_typ: '实像',
+        t1_c2_scr: '不能',
+        t1_c2_ori: '正立',
+        t1_c2_siz: '放大',
+        t1_c2_typ: '虚像',
+        t1_c_div_rv: '一倍焦距处(u=f)',
+        t1_c3_s1: '缩小',
+        t1_c3_s2: '等大',
+        t1_c3_s3: '放大',
+        t1_c_div_sz: '二倍焦距处(u=2f)',
+        t1_c4_v: '增大',
+        t1_c4_h: '变大',
+        t2_c1_h: '大',
+        t2_c2_h: '大',
+        t2_c2_s1: '缩小',
+        t2_c2_s2: '放大',
+        t2_c3_v: '大',
+        t2_c3_h: '大',
+        t2_c3_h2: '小'
+      };
+
+      let correctCount = 0;
+      let totalChecks = 0;
+      const issues = [];
+
+      Object.keys(radioExpect).forEach(name => {
+        totalChecks++;
+        const checked = document.querySelector(`input[name="${name}"]:checked`);
+        if (checked && checked.value === radioExpect[name]) {
+          correctCount++;
+        } else {
+          issues.push(`变量或方法辨析题 [${name}] 未选或有误`);
+        }
+      });
+
+      Object.keys(selectExpect).forEach(id => {
+        totalChecks++;
+        const el = document.getElementById(id);
+        if (el && el.value === selectExpect[id]) {
+          correctCount++;
+        } else {
+          issues.push(`结论归纳填空 [${id}] 未选或有误`);
+        }
+      });
+
+      Object.keys(TRIAL_SPECS).forEach(rowId => {
+        totalChecks++;
+        const spec = TRIAL_SPECS[rowId];
+        if (!verifiedRows[rowId]) {
+          issues.push(`${spec.label} 尚未在像清晰可见时解锁`);
+          return;
+        }
+        let rowOk = true;
+        if (spec.task === 1) {
+          const scrVal = document.getElementById(`${rowId}_screen`)?.value;
+          const vVal = parseFloat(document.getElementById(`${rowId}_v`)?.value);
+          const hVal = parseFloat(document.getElementById(`${rowId}_h`)?.value);
+          const oriVal = document.getElementById(`${rowId}_orient`)?.value;
+          const sizVal = document.getElementById(`${rowId}_size`)?.value;
+          const typVal = document.getElementById(`${rowId}_type`)?.value;
+          if (scrVal !== spec.screenAns || oriVal !== spec.orientAns || sizVal !== spec.sizeAns || typVal !== spec.typeAns) rowOk = false;
+          if (!spec.expectVirtual && (isNaN(vVal) || Math.abs(vVal - spec.vIdeal) > 0.35 || isNaN(hVal) || Math.abs(hVal - spec.hIdeal) > 0.2)) rowOk = false;
+        } else {
+          const typVal = document.getElementById(`${rowId}_type`)?.value;
+          const vVal = parseFloat(document.getElementById(`${rowId}_v`)?.value);
+          const hVal = parseFloat(document.getElementById(`${rowId}_h`)?.value);
+          const sizVal = document.getElementById(`${rowId}_size`)?.value;
+          if (typVal !== spec.typeAns || sizVal !== spec.sizeAns) rowOk = false;
+          if (isNaN(vVal) || Math.abs(vVal - spec.vIdeal) > 0.35 || isNaN(hVal) || Math.abs(hVal - spec.hIdeal) > 0.15) rowOk = false;
+        }
+        if (rowOk) correctCount++;
+        else issues.push(`${spec.label} 的测量读数或像属性填写有偏差`);
+      });
+
+      const unlockedCount = Object.values(verifiedRows).filter(Boolean).length;
+      const accuracyPct = Math.round((correctCount / totalChecks) * 100);
+      const t1Sum = (document.getElementById('t1_summary')?.value || '').trim();
+      const t2Sum = (document.getElementById('t2_summary')?.value || '').trim();
+
+      return {
+        unlockedCount,
+        correctCount,
+        totalChecks,
+        accuracyPct,
+        hasT1Summary: t1Sum.length >= 6,
+        hasT2Summary: t2Sum.length >= 6,
+        issues
+      };
+    }
+
+    function checkAllTasksDiagnostic() {
+      const diag = computeTaskDiagnostic();
+      const box = document.getElementById('diagnostic-box');
+      if (!box) return;
+      box.classList.remove('hidden');
+
+      const summaryNote = (!diag.hasT1Summary || !diag.hasT2Summary)
+        ? '；请补充完整任务一和任务二的自主归纳结论文字'
+        : '；自主归纳结论已填写';
+
+      if (diag.issues.length === 0 && diag.hasT1Summary && diag.hasT2Summary) {
+        box.className = 'rounded-xl p-3.5 border border-emerald-500/50 bg-emerald-950/40 text-xs text-emerald-200 space-y-1';
+        box.innerHTML = `<div class="font-bold text-emerald-300">🎉 自检满分通过！8/8 组实验均已在像清晰可见时解锁并准确测量，所有变量辨析与结论归纳全部正确！</div>`;
+      } else {
+        box.className = 'rounded-xl p-3.5 border border-amber-500/50 bg-amber-950/40 text-xs text-amber-100 space-y-1';
+        box.innerHTML = `
+          <div class="font-bold text-amber-300">📊 当前自检结果：清晰像实测解锁 ${diag.unlockedCount}/8 组 ｜ 客观题与数据准确率 ${diag.correctCount}/${diag.totalChecks} (${diag.accuracyPct}%)${summaryNote}</div>
+          <div class="text-[11px] text-slate-300">待完善项（前 5 项）：${diag.issues.slice(0, 5).join('；') || '请补充自主归纳总结文字'}。</div>
+        `;
+      }
+    }
+
+    // ==================== 连接后端提交与教师查看 (/api/submissions) ====================
+    async function apiFetch(path, options = {}) {
+      try {
+        const res = await fetch(path, options);
+        const ct = res.headers.get('content-type') || '';
+        if (ct.includes('application/json')) return res;
+      } catch (e) {}
+      // 本地静态打开时自动回退连接 127.0.0.1:8765
+      return fetch(`http://127.0.0.1:8765${path}`, options);
+    }
+
+    async function submitTaskToBackend() {
+      const nameInput = document.getElementById('studentName');
+      const classInput = document.getElementById('studentClass');
+      const statusEl = document.getElementById('submit-status-text');
+      const btn = document.getElementById('btn-submit-backend');
+
+      const studentName = (nameInput?.value || '').trim();
+      const studentClass = (classInput?.value || '').trim();
+
+      if (!studentName) {
+        statusEl.className = 'text-xs sm:text-sm font-bold text-rose-400';
+        statusEl.textContent = '⚠️ 提交前请先填写你的“学生姓名”！';
+        nameInput?.focus();
+        showToast('请先输入你的姓名后再提交！', true);
+        return;
+      }
+
+      const diag = computeTaskDiagnostic();
+      if (diag.unlockedCount < 8) {
+        const ok = confirm(`你当前只完成了 ${diag.unlockedCount} / 8 组清晰像的实测解锁。\n实验要求“必须在像清晰可见时再测量像的属性”，确定要现在提交吗？（点击“取消”可继续完成实验测量）`);
+        if (!ok) return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '⏳ 正在上传至后端...';
+      statusEl.className = 'text-xs sm:text-sm text-sky-300';
+      statusEl.textContent = '正在将探究数据与结论提交至服务器，请稍候...';
+
+      try {
+        const answers = collectAllTaskAnswers();
+        const res = await apiFetch('/api/submissions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            studentName,
+            studentClass,
+            answers
+          })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || `HTTP ${res.status}`);
+        }
+        statusEl.className = 'text-xs sm:text-sm font-bold text-emerald-400';
+        statusEl.textContent = data.updated
+          ? `✓ 已覆盖更新你的最新探究任务记录！（姓名：${studentName}，更新时间：${data.submittedAt}，${answers.autoScoreSummary}）`
+          : `✓ 提交成功！（姓名：${studentName}，提交时间：${data.submittedAt}，${answers.autoScoreSummary}）老师已在后台收到你的实验报告。`;
+        showToast('🎉 探究实验任务已成功提交至教师后端！');
+      } catch (err) {
+        statusEl.className = 'text-xs sm:text-sm font-bold text-rose-400';
+        statusEl.textContent = `⚠️ 提交失败：${err.message}（你的填写已自动保存在本地，亦可点击上方“打印 / 保存 PDF”备份）`;
+        showToast(`提交失败：${err.message}`, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '🚀 提交探究任务给老师';
+      }
+    }
+
+    // ==================== 教师后台弹窗管理 ====================
+    let teacherSubmissionsCache = [];
+
+    function getTeacherToken() {
+      return sessionStorage.getItem(TEACHER_TOKEN_KEY) || '';
+    }
+
+    function setTeacherToken(t) {
+      if (t) sessionStorage.setItem(TEACHER_TOKEN_KEY, t);
+      else sessionStorage.removeItem(TEACHER_TOKEN_KEY);
+    }
+
+    function openTeacherModal() {
+      document.getElementById('teacher-modal').classList.remove('hidden');
+      if (getTeacherToken()) {
+        showTeacherListMode();
+      } else {
+        showTeacherLoginMode();
+      }
+    }
+
+    function closeTeacherModal() {
+      document.getElementById('teacher-modal').classList.add('hidden');
+    }
+
+    function showTeacherLoginMode(errMsg = '') {
+      document.getElementById('teacher-login-box').classList.remove('hidden');
+      document.getElementById('teacher-list-box').classList.add('hidden');
+      document.getElementById('teacher-toolbar').classList.add('hidden');
+      const errEl = document.getElementById('t-login-err');
+      if (errMsg) {
+        errEl.textContent = errMsg;
+        errEl.classList.remove('hidden');
+      } else {
+        errEl.classList.add('hidden');
+      }
+    }
+
+    function showTeacherListMode() {
+      document.getElementById('teacher-login-box').classList.add('hidden');
+      document.getElementById('teacher-list-box').classList.remove('hidden');
+      document.getElementById('teacher-toolbar').classList.remove('hidden');
+      loadTeacherSubmissions();
+    }
+
+    async function teacherLogin() {
+      const username = (document.getElementById('t-login-user')?.value || '').trim();
+      const password = document.getElementById('t-login-pass')?.value || '';
+      const btn = document.getElementById('btn-t-login');
+      btn.disabled = true;
+      btn.textContent = '验证中...';
+
+      try {
+        const res = await apiFetch('/api/teacher/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          throw new Error(data.error || '账号或密码错误');
+        }
+        setTeacherToken(data.token);
+        showTeacherListMode();
+      } catch (err) {
+        showTeacherLoginMode(err.message || '登录失败');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '登录查看提交记录';
+      }
+    }
+
+    function teacherLogout() {
+      setTeacherToken('');
+      showTeacherLoginMode();
+    }
+
+    function escHtml(s) {
+      return String(s || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function vOrDash(v) {
+      const s = String(v ?? '').trim();
+      return s ? `<span class="text-white">${escHtml(s)}</span>` : '<span class="text-slate-500">未填</span>';
+    }
+
+    async function loadTeacherSubmissions() {
+      const q = (document.getElementById('teacher-search')?.value || '').trim();
+      const statusMsg = document.getElementById('t-status-msg');
+      statusMsg.textContent = '正在加载...';
+
+      try {
+        const url = q ? `/api/submissions?q=${encodeURIComponent(q)}` : '/api/submissions';
+        const res = await apiFetch(url, {
+          headers: { Authorization: `Bearer ${getTeacherToken()}` }
+        });
+        if (res.status === 401) {
+          setTeacherToken('');
+          showTeacherLoginMode('登录已过期，请重新登录');
+          return;
+        }
+        const data = await res.json();
+        const allItems = data.items || [];
+        // 筛选本实验 (convex_image_experiment) 的提交记录
+        teacherSubmissionsCache = allItems.filter(it => it.answers && it.answers.experiment === 'convex_image_experiment');
+        renderTeacherSubmissions(teacherSubmissionsCache);
+        statusMsg.textContent = `最近同步：${new Date().toLocaleTimeString()}`;
+      } catch (err) {
+        statusMsg.textContent = `加载失败：${err.message}`;
+      }
+    }
+
+    function renderTeacherSubmissions(items) {
+      document.getElementById('t-total-count').textContent = items.length;
+      const box = document.getElementById('t-submissions-container');
+      if (!items.length) {
+        box.innerHTML = `<div class="p-8 text-center text-xs text-slate-400 bg-slate-950 rounded-xl border border-slate-800">暂无本实验（5.3 凸透镜成像规律）的学生提交记录。</div>`;
+        return;
+      }
+
+      box.innerHTML = items.map(item => {
+        const a = item.answers || {};
+        return `
+          <div class="bg-slate-950 rounded-xl border border-slate-800 p-4 space-y-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-bold text-white">${escHtml(item.studentName)}</span>
+                ${item.studentClass ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">${escHtml(item.studentClass)}</span>` : ''}
+                ${a.studentGroup ? `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">${escHtml(a.studentGroup)}</span>` : ''}
+                <span class="px-2 py-0.5 rounded bg-sky-500/20 text-sky-300 font-mono">${escHtml(a.autoScoreSummary || '')}</span>
+                <span class="text-slate-500">${escHtml(item.submittedAt)}</span>
+              </div>
+              <button onclick="deleteTeacherSubmission(${item.id})" class="px-2.5 py-1 rounded bg-slate-900 hover:bg-rose-600 text-slate-400 hover:text-white transition">删除</button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+              <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1.5">
+                <div class="font-bold text-emerald-400">探究任务一：像的特点与物距 u 的关系 (f=5.0cm)</div>
+                <div class="text-slate-400">• 变量与方法：自变量=${vOrDash(a.t1_indep)} ｜ 因变量=${vOrDash(a.t1_dep)} ｜ 控制=${vOrDash(a.t1_ctrl)} ｜ 虚实判据=${vOrDash(a.t1_rv_method)} ｜ 测量前提=${vOrDash(a.t1_clear_rule)}</div>
+                <div class="text-slate-400">• 实测数据：
+                  <div>[u=15cm] ${a.t1_r1_verified ? '✓清晰实测' : '⚠未解锁'} | ${vOrDash(a.t1_r1_screen)} | v=${vOrDash(a.t1_r1_v)}cm, h'=${vOrDash(a.t1_r1_h)}cm | ${vOrDash(a.t1_r1_orient)}·${vOrDash(a.t1_r1_size)}·${vOrDash(a.t1_r1_type)}</div>
+                  <div>[u=10cm] ${a.t1_r2_verified ? '✓清晰实测' : '⚠未解锁'} | ${vOrDash(a.t1_r2_screen)} | v=${vOrDash(a.t1_r2_v)}cm, h'=${vOrDash(a.t1_r2_h)}cm | ${vOrDash(a.t1_r2_orient)}·${vOrDash(a.t1_r2_size)}·${vOrDash(a.t1_r2_type)}</div>
+                  <div>[u=7.5cm] ${a.t1_r3_verified ? '✓清晰实测' : '⚠未解锁'} | ${vOrDash(a.t1_r3_screen)} | v=${vOrDash(a.t1_r3_v)}cm, h'=${vOrDash(a.t1_r3_h)}cm | ${vOrDash(a.t1_r3_orient)}·${vOrDash(a.t1_r3_size)}·${vOrDash(a.t1_r3_type)}</div>
+                  <div>[u=3.5cm] ${a.t1_r4_verified ? '✓清晰实测' : '⚠未解锁'} | ${vOrDash(a.t1_r4_screen)} | ${vOrDash(a.t1_r4_orient)}·${vOrDash(a.t1_r4_size)}·${vOrDash(a.t1_r4_type)}</div>
+                </div>
+                <div class="text-slate-400">• 结论归纳：${vOrDash(a.t1_summary)}</div>
+              </div>
+
+              <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-1.5">
+                <div class="font-bold text-sky-400">探究任务二：像的大小与凸透镜焦距 f 的关系</div>
+                <div class="text-slate-400">• 变量与方法：自变量=${vOrDash(a.t2_indep)} ｜ 因变量=${vOrDash(a.t2_dep)} ｜ 控制=${vOrDash(a.t2_ctrl)} ｜ 清晰要求=${vOrDash(a.t2_clear_rule)}</div>
+                <div class="text-slate-400">• 实测数据：
+                  <div>[u=30, f=5] ${a.t2_r1_verified ? '✓清晰实测' : '⚠未解锁'} | ${vOrDash(a.t2_r1_type)} | v=${vOrDash(a.t2_r1_v)}cm, h'=${vOrDash(a.t2_r1_h)}cm (${vOrDash(a.t2_r1_size)})</div>
+                  <div>[u=30, f=10] ${a.t2_r2_verified ? '✓清晰实测' : '⚠未解锁'} | ${vOrDash(a.t2_r2_type)} | v=${vOrDash(a.t2_r2_v)}cm, h'=${vOrDash(a.t2_r2_h)}cm (${vOrDash(a.t2_r2_size)})</div>
+                  <div>[u=15, f=5] ${a.t2_r3_verified ? '✓清晰实测' : '⚠未解锁'} | ${vOrDash(a.t2_r3_type)} | v=${vOrDash(a.t2_r3_v)}cm, h'=${vOrDash(a.t2_r3_h)}cm (${vOrDash(a.t2_r3_size)})</div>
+                  <div>[u=15, f=10] ${a.t2_r4_verified ? '✓清晰实测' : '⚠未解锁'} | ${vOrDash(a.t2_r4_type)} | v=${vOrDash(a.t2_r4_v)}cm, h'=${vOrDash(a.t2_r4_h)}cm (${vOrDash(a.t2_r4_size)})</div>
+                </div>
+                <div class="text-slate-400">• 结论归纳：${vOrDash(a.t2_summary)}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function deleteTeacherSubmission(id) {
+      if (!confirm('确定要删除这条学生提交记录吗？')) return;
+      try {
+        const res = await apiFetch(`/api/submissions/${id}`, {
+          method: 'DELETE',
+          headers: { Authorization: `Bearer ${getTeacherToken()}` }
+        });
+        if (res.ok) loadTeacherSubmissions();
+      } catch (e) {}
+    }
+
+    function exportTeacherCsv() {
+      if (!teacherSubmissionsCache.length) return;
+      const headers = [
+        '姓名', '班级', '学号/小组', '提交时间', '清晰实测组数', '综合评分诊断',
+        '任务1-自变量', '任务1-因变量', '任务1-控制变量', '任务1-实虚像判据', '任务1-清晰测量原则',
+        '1-1(u=15)像距v', '1-1像高h', '1-1性质',
+        '1-2(u=10)像距v', '1-2像高h', '1-2性质',
+        '1-3(u=7.5)像距v', '1-3像高h', '1-3性质',
+        '1-4(u=3.5)光屏承接', '1-4性质', '任务1-自主结论归纳',
+        '任务2-自变量', '任务2-因变量', '任务2-控制变量', '任务2-清晰测量原则',
+        '2-1(u=30,f=5)v', '2-1像高h', '2-2(u=30,f=10)v', '2-2像高h',
+        '2-3(u=15,f=5)v', '2-3像高h', '2-4(u=15,f=10)v', '2-4像高h',
+        '任务2-自主结论归纳'
+      ];
+      const cell = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const lines = [headers.map(cell).join(',')];
+
+      teacherSubmissionsCache.forEach(it => {
+        const a = it.answers || {};
+        const row = [
+          it.studentName, it.studentClass, a.studentGroup || '', it.submittedAt,
+          a.verifiedClearCount || '', a.autoScoreSummary || '',
+          a.t1_indep || '', a.t1_dep || '', a.t1_ctrl || '', a.t1_rv_method || '', a.t1_clear_rule || '',
+          a.t1_r1_v || '', a.t1_r1_h || '', `${a.t1_r1_orient || ''}${a.t1_r1_size || ''}${a.t1_r1_type || ''}`,
+          a.t1_r2_v || '', a.t1_r2_h || '', `${a.t1_r2_orient || ''}${a.t1_r2_size || ''}${a.t1_r2_type || ''}`,
+          a.t1_r3_v || '', a.t1_r3_h || '', `${a.t1_r3_orient || ''}${a.t1_r3_size || ''}${a.t1_r3_type || ''}`,
+          a.t1_r4_screen || '', `${a.t1_r4_orient || ''}${a.t1_r4_size || ''}${a.t1_r4_type || ''}`,
+          a.t1_summary || '',
+          a.t2_indep || '', a.t2_dep || '', a.t2_ctrl || '', a.t2_clear_rule || '',
+          a.t2_r1_v || '', a.t2_r1_h || '', a.t2_r2_v || '', a.t2_r2_h || '',
+          a.t2_r3_v || '', a.t2_r3_h || '', a.t2_r4_v || '', a.t2_r4_h || '',
+          a.t2_summary || ''
+        ];
+        lines.push(row.map(cell).join(','));
+      });
+
+      const blob = new Blob(['\ufeff', lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = '5.3凸透镜成像规律_科学探究任务提交汇总.csv';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function bindTaskFieldListeners() {
+      document.querySelectorAll('.task-field').forEach(el => {
+        el.addEventListener('input', saveTaskForm);
+        el.addEventListener('change', saveTaskForm);
+      });
+    }
+
     // ==================== 启动入口 ====================
     window.addEventListener('resize', () => {
       if (bench3D) bench3D.resize();
@@ -2042,6 +3891,8 @@
     window.onload = function () {
       initBench3D();
       bindObsCanvasEvents();
+      bindTaskFieldListeners();
+      loadTaskForm();
       syncBenchUI();
     };
   </script>

@@ -73,20 +73,6 @@
       margin-bottom: 48px;
     }
 
-    .badge-bar {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 999px;
-      padding: 6px 16px;
-      font-size: 13px;
-      color: var(--accent-cyan);
-      margin-bottom: 18px;
-      backdrop-filter: blur(8px);
-    }
-
     h1 {
       font-size: clamp(2rem, 4vw, 2.75rem);
       font-weight: 800;
@@ -255,9 +241,6 @@
 
   <div class="container">
     <header>
-      <div class="badge-bar">
-        <span>⚡ 100% 纯原生离线仿真 · 零外部网络依赖</span>
-      </div>
       <h1>初中物理虚拟仿真探究实验室</h1>
       <p class="subtitle">
         基于 Three.js 与现代 Web 技术的交互式物理虚拟课件平台，涵盖人教版/统编教材核心热学与光学实验。
@@ -412,6 +395,32 @@
           <span class="tag">照相机模型</span>
           <span class="tag">投影仪原理</span>
           <span class="tag">放大镜原理</span>
+        </div>
+        <div class="card-action">
+          <span>进入实验室</span>
+          <svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </div>
+      </a>
+
+      <!-- 实验 7: 凸透镜成像规律 3D 实物仿真操作台与探究任务 -->
+      <a href="./convex_image_experiment.html" class="card" style="--theme-color: #2dd4bf;">
+        <div class="card-icon">
+          <svg viewBox="0 0 24 24">
+            <rect x="2" y="15" width="20" height="4" rx="1"></rect>
+            <path d="M12 4C9.5 7 9.5 12 12 15C14.5 12 14.5 7 12 4Z"></path>
+            <line x1="5" y1="6" x2="5" y2="15"></line>
+            <line x1="19" y1="6" x2="19" y2="15"></line>
+          </svg>
+        </div>
+        <h2 class="card-title">凸透镜成像规律 · 3D 探究实验室</h2>
+        <p class="card-desc">
+          3D 双横梁光具座与绿色点阵 F 光源，支持双焦距透镜切换、毛玻璃屏拆卸看虚像、标尺放大镜读数、清晰像门控测量及在线任务提交。
+        </p>
+        <div class="tags">
+          <span class="tag">Three.js 3D</span>
+          <span class="tag">光学实验</span>
+          <span class="tag">清晰像门控</span>
+          <span class="tag">探究任务提交</span>
         </div>
         <div class="card-action">
           <span>进入实验室</span>

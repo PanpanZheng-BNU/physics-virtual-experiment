@@ -112,16 +112,21 @@ class SubmissionHandler(BaseHTTPRequestHandler):
                     ).fetchall()
 
                 items = []
+                exp_filter = (qs.get("experiment", [""])[0] or "").strip()
                 for row in rows:
                     try:
                         answers = json.loads(row["answers_json"])
                     except Exception:
                         answers = {}
+                    row_exp = str(answers.get("experiment", "convex_lens_apps"))
+                    if exp_filter and row_exp != exp_filter:
+                        continue
                     items.append(
                         {
                             "id": row["id"],
                             "studentName": row["student_name"],
                             "studentClass": row["student_class"],
+                            "experiment": row_exp,
                             "answers": answers,
                             "submittedAt": row["submitted_at"],
                         }
@@ -200,16 +205,27 @@ class SubmissionHandler(BaseHTTPRequestHandler):
         conn.row_factory = sqlite3.Row
         updated = False
         try:
-            existing = conn.execute(
+            target_exp = str(answers.get("experiment", "convex_lens_apps"))
+            recent_rows = conn.execute(
                 """
-                SELECT id, submitted_at
+                SELECT id, submitted_at, answers_json
                 FROM submissions
                 WHERE student_name = ?
                 ORDER BY id DESC
-                LIMIT 1
+                LIMIT 10
                 """,
                 (name_clean,),
-            ).fetchone()
+            ).fetchall()
+
+            existing = None
+            for cand in recent_rows:
+                try:
+                    cand_ans = json.loads(cand["answers_json"])
+                except Exception:
+                    cand_ans = {}
+                if str(cand_ans.get("experiment", "convex_lens_apps")) == target_exp:
+                    existing = cand
+                    break
 
             should_overwrite = False
             if existing:

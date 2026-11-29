@@ -158,6 +158,44 @@
 
       container.innerHTML = items.map((item) => {
         const a = item.answers || {};
+        if (a.experiment === 'convex_image_experiment') {
+          return `
+            <article class="bg-white rounded-2xl border border-emerald-200 shadow-sm p-5 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div class="flex flex-wrap items-center gap-2.5">
+                  <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-bold">5.3 凸透镜成像规律 3D探究</span>
+                  <span class="text-base font-bold text-slate-900">${esc(item.studentName)}</span>
+                  ${item.studentClass ? `<span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 border border-sky-200 text-xs font-medium">${esc(item.studentClass)}</span>` : ''}
+                  ${a.autoScoreSummary ? `<span class="px-2 py-0.5 rounded-md bg-amber-50 text-amber-800 border border-amber-200 text-xs font-mono">${esc(a.autoScoreSummary)}</span>` : ''}
+                  <span class="text-xs text-slate-400">提交时间：${esc(item.submittedAt)}</span>
+                </div>
+                <button onclick="deleteSubmission(${item.id})" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-500 text-xs transition">
+                  删除
+                </button>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                  <div class="font-bold text-emerald-800">探究任务一：像的特点与物距 u 的关系 (f=5.0cm)</div>
+                  <div>• 变量区分：自变量=${valOrDash(a.t1_indep)} / 因变量=${valOrDash(a.t1_dep)} / 控制=${valOrDash(a.t1_ctrl)}</div>
+                  <div>• 虚实判据与清晰原则：${valOrDash(a.t1_rv_method)} / ${valOrDash(a.t1_clear_rule)}</div>
+                  <div>• u=15cm: v=${valOrDash(a.t1_r1_v)}cm, h'=${valOrDash(a.t1_r1_h)}cm (${valOrDash(a.t1_r1_orient)}·${valOrDash(a.t1_r1_size)}·${valOrDash(a.t1_r1_type)})</div>
+                  <div>• u=10cm: v=${valOrDash(a.t1_r2_v)}cm, h'=${valOrDash(a.t1_r2_h)}cm (${valOrDash(a.t1_r2_orient)}·${valOrDash(a.t1_r2_size)}·${valOrDash(a.t1_r2_type)})</div>
+                  <div>• u=7.5cm: v=${valOrDash(a.t1_r3_v)}cm, h'=${valOrDash(a.t1_r3_h)}cm (${valOrDash(a.t1_r3_orient)}·${valOrDash(a.t1_r3_size)}·${valOrDash(a.t1_r3_type)})</div>
+                  <div>• u=3.5cm: ${valOrDash(a.t1_r4_screen)} (${valOrDash(a.t1_r4_orient)}·${valOrDash(a.t1_r4_size)}·${valOrDash(a.t1_r4_type)})</div>
+                  <div>• 归纳结论：${valOrDash(a.t1_summary)}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 space-y-1">
+                  <div class="font-bold text-sky-800">探究任务二：像的大小与凸透镜焦距 f 的关系</div>
+                  <div>• 变量区分：自变量=${valOrDash(a.t2_indep)} / 因变量=${valOrDash(a.t2_dep)} / 控制=${valOrDash(a.t2_ctrl)}</div>
+                  <div>• 清晰测量原则：${valOrDash(a.t2_clear_rule)}</div>
+                  <div>• 对比一(u=30cm)：f=5cm 时 v=${valOrDash(a.t2_r1_v)}, h'=${valOrDash(a.t2_r1_h)}cm ｜ f=10cm 时 v=${valOrDash(a.t2_r2_v)}, h'=${valOrDash(a.t2_r2_h)}cm</div>
+                  <div>• 对比二(u=15cm)：f=5cm 时 v=${valOrDash(a.t2_r3_v)}, h'=${valOrDash(a.t2_r3_h)}cm ｜ f=10cm 时 v=${valOrDash(a.t2_r4_v)}, h'=${valOrDash(a.t2_r4_h)}cm</div>
+                  <div>• 归纳结论：${valOrDash(a.t2_summary)}</div>
+                </div>
+              </div>
+            </article>
+          `;
+        }
         return `
           <article class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
