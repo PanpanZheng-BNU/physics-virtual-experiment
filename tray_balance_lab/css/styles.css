@@ -1,0 +1,434 @@
+/* ==========================================================================
+   托盘天平规范使用虚拟仿真实验室 - 纯原生离线样式表 (无外部框架/无网络依赖)
+   ========================================================================== */
+
+/* 1. 基础重置 (Preflight) */
+*, ::before, ::after {
+    box-sizing: border-box;
+    border-width: 0;
+    border-style: solid;
+    border-color: #e2e8f0;
+}
+
+html {
+    line-height: 1.5;
+    -webkit-text-size-adjust: 100%;
+    tab-size: 4;
+}
+
+body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", "Helvetica Neue", Arial, sans-serif;
+    background-color: #f1f5f9;
+    color: #1e293b;
+    user-select: none;
+    -webkit-user-select: none;
+    line-height: inherit;
+}
+
+h1, h2, h3, p {
+    margin: 0;
+    font-size: inherit;
+    font-weight: inherit;
+}
+
+button, input {
+    font-family: inherit;
+    font-size: 100%;
+    font-weight: inherit;
+    line-height: inherit;
+    color: inherit;
+    margin: 0;
+    padding: 0;
+}
+
+button {
+    background-color: transparent;
+    background-image: none;
+    cursor: pointer;
+    text-transform: none;
+}
+
+table {
+    text-indent: 0;
+    border-color: inherit;
+    border-collapse: collapse;
+}
+
+svg {
+    display: block;
+    vertical-align: middle;
+}
+
+/* 2. 自定义滚动条 */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+::-webkit-scrollbar-track {
+    background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+}
+
+/* 3. 物理天平动画过渡 */
+.beam-transition {
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: 400px 195px;
+}
+.lower-link-transition {
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: 400px 255px;
+}
+.pan-transition {
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.pointer-transition {
+    transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+    transform-origin: 400px 195px;
+}
+
+/* 4. 镊子光标状态（32x32 实验室不锈钢镊子，尖端热点位于 2, 2） */
+.tweezers-active #canvasContainer,
+.tweezers-active #canvasContainer *,
+.tweezers-active #zoomRulerSvg,
+.tweezers-active #zoomRulerSvg *,
+.tweezers-active #riderSlider,
+.tweezers-active #weightBoxContainer,
+.tweezers-active #weightBoxContainer *,
+.tweezers-active .svg-interactive,
+.tweezers-active .svg-draggable {
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M2 2 L26 17 Q30 20 27 24 L24 27 Q20 30 17 26 L2 6 L4 5 L18 22 Q20 24 22 22 Q24 20 22 18 L5 4 Z' fill='%23e2e8f0' stroke='%230f172a' stroke-width='1.5' stroke-linejoin='round'/><line x1='14' y1='10' x2='12' y2='12' stroke='%23475569' stroke-width='1.3'/><line x1='17' y1='12' x2='15' y2='14' stroke='%23475569' stroke-width='1.3'/><line x1='10' y1='14' x2='12' y2='12' stroke='%23475569' stroke-width='1.3'/><line x1='12' y1='17' x2='14' y2='15' stroke='%23475569' stroke-width='1.3'/></svg>") 2 2, crosshair !important;
+}
+
+/* 按下夹取/拖动时镊子尖端闭合光标 */
+.tweezers-active.tweezers-pinching #canvasContainer,
+.tweezers-active.tweezers-pinching #canvasContainer *,
+.tweezers-active.tweezers-pinching #zoomRulerSvg,
+.tweezers-active.tweezers-pinching #zoomRulerSvg *,
+.tweezers-active.tweezers-pinching #riderSlider,
+.tweezers-active.tweezers-pinching #weightBoxContainer,
+.tweezers-active.tweezers-pinching #weightBoxContainer *,
+.tweezers-active.tweezers-pinching .svg-interactive,
+.tweezers-active.tweezers-pinching .svg-draggable {
+    cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'><path d='M2 2 L26 17 Q30 20 27 24 L24 27 Q20 30 17 26 L2 2 L4 4 L18 22 Q20 24 22 22 Q24 20 22 18 L4 4 Z' fill='%23cbd5e1' stroke='%230f172a' stroke-width='1.5' stroke-linejoin='round'/><circle cx='2.5' cy='2.5' r='1.8' fill='%232563eb'/><line x1='14' y1='10' x2='12' y2='12' stroke='%23475569' stroke-width='1.3'/><line x1='17' y1='12' x2='15' y2='14' stroke='%23475569' stroke-width='1.3'/><line x1='10' y1='14' x2='12' y2='12' stroke='%23475569' stroke-width='1.3'/><line x1='12' y1='17' x2='14' y2='15' stroke='%23475569' stroke-width='1.3'/></svg>") 2 2, crosshair !important;
+}
+
+/* 5. 脉冲高亮引导 */
+@keyframes pulse-ring {
+    0% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.7); }
+    70% { box-shadow: 0 0 0 8px rgba(59, 130, 246, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(59, 130, 246, 0); }
+}
+.guide-highlight {
+    animation: pulse-ring 1.8s infinite;
+}
+
+/* 6. 画布直接交互元素样式 */
+.svg-interactive {
+    cursor: pointer;
+    transition: filter 0.2s ease;
+}
+.svg-interactive:hover {
+    filter: drop-shadow(0 0 5px rgba(37, 99, 235, 0.75));
+}
+.svg-draggable {
+    cursor: grab;
+    touch-action: none;
+    transition: filter 0.2s ease;
+}
+.svg-draggable:hover {
+    filter: drop-shadow(0 0 6px rgba(37, 99, 235, 0.85));
+}
+.svg-draggable:active {
+    cursor: grabbing;
+}
+
+/* 7. 布局与定位工具类 */
+.hidden { display: none; }
+.block { display: block; }
+.flex { display: flex; }
+.grid { display: grid; }
+
+.relative { position: relative; }
+.absolute { position: absolute; }
+.fixed { position: fixed; }
+.inset-0 { inset: 0; }
+.top-3 { top: 0.75rem; }
+.top-4 { top: 1rem; }
+.bottom-2 { bottom: 0.5rem; }
+.left-3 { left: 0.75rem; }
+.left-1\/2 { left: 50%; }
+.right-3 { right: 0.75rem; }
+.-translate-x-1\/2 { transform: translateX(-50%); }
+.z-10 { z-index: 10; }
+.z-50 { z-index: 50; }
+
+.min-h-screen { min-height: 100vh; }
+.w-5 { width: 1.25rem; }
+.w-44 { width: 11rem; }
+.w-full { width: 100%; }
+.max-w-xl { max-width: 36rem; }
+.max-w-3xl { max-width: 48rem; }
+.max-w-7xl { max-width: 80rem; }
+.h-5 { height: 1.25rem; }
+.h-14 { height: 3.5rem; }
+.h-16 { height: 4rem; }
+.h-auto { height: auto; }
+.max-h-28 { max-height: 7rem; }
+
+.flex-col { flex-direction: column; }
+.flex-wrap { flex-wrap: wrap; }
+.flex-1 { flex: 1 1 0%; }
+.shrink-0 { flex-shrink: 0; }
+.items-start { align-items: flex-start; }
+.items-center { align-items: center; }
+.justify-center { justify-content: center; }
+.justify-between { justify-content: space-between; }
+
+.grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+.gap-1 { gap: 0.25rem; }
+.gap-1\.5 { gap: 0.375rem; }
+.gap-2 { gap: 0.5rem; }
+.gap-2\.5 { gap: 0.625rem; }
+.gap-3 { gap: 0.75rem; }
+.gap-4 { gap: 1rem; }
+
+.space-y-2 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.5rem; }
+.space-y-3 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.75rem; }
+
+.divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; }
+.divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #f1f5f9; }
+
+/* 8. 间距工具类 */
+.mx-auto { margin-left: auto; margin-right: auto; }
+.mt-0\.5 { margin-top: 0.125rem; }
+.mt-1 { margin-top: 0.25rem; }
+.mt-2 { margin-top: 0.5rem; }
+.mt-2\.5 { margin-top: 0.625rem; }
+.mt-4 { margin-top: 1rem; }
+.mb-1 { margin-bottom: 0.25rem; }
+.mb-1\.5 { margin-bottom: 0.375rem; }
+.mb-2 { margin-bottom: 0.5rem; }
+.mb-3 { margin-bottom: 0.75rem; }
+
+.p-1\.5 { padding: 0.375rem; }
+.p-2 { padding: 0.5rem; }
+.p-2\.5 { padding: 0.625rem; }
+.p-3 { padding: 0.75rem; }
+.p-3\.5 { padding: 0.875rem; }
+.p-4 { padding: 1rem; }
+.p-5 { padding: 1.25rem; }
+
+.px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+.px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+.px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+.px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+.px-4 { padding-left: 1rem; padding-right: 1rem; }
+
+.py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+.py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+.py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+.py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+.py-3 { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+
+.pt-2\.5 { padding-top: 0.625rem; }
+.pb-1 { padding-bottom: 0.25rem; }
+.pb-3 { padding-bottom: 0.75rem; }
+
+/* 9. 排版工具类 */
+.font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+.font-normal { font-weight: 400; }
+.font-medium { font-weight: 500; }
+.font-semibold { font-weight: 600; }
+.font-bold { font-weight: 700; }
+
+.text-\[9px\] { font-size: 9px; line-height: 1.25; }
+.text-\[10px\] { font-size: 10px; line-height: 1.3; }
+.text-\[11px\] { font-size: 11px; line-height: 1.35; }
+.text-xs { font-size: 0.75rem; line-height: 1rem; }
+.text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.text-base { font-size: 1rem; line-height: 1.5rem; }
+.text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+
+.leading-tight { line-height: 1.25; }
+.leading-relaxed { line-height: 1.625; }
+.tracking-wider { letter-spacing: 0.05em; }
+.uppercase { text-transform: uppercase; }
+.text-left { text-align: left; }
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+.truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opacity-90 { opacity: 0.9; }
+
+/* 10. 颜色工具类 */
+.text-white { color: #ffffff; }
+.text-slate-300 { color: #cbd5e1; }
+.text-slate-400 { color: #94a3b8; }
+.text-slate-500 { color: #64748b; }
+.text-slate-600 { color: #475569; }
+.text-slate-700 { color: #334155; }
+.text-slate-800 { color: #1e293b; }
+.text-slate-900 { color: #0f172a; }
+.text-blue-600 { color: #2563eb; }
+.text-blue-700 { color: #1d4ed8; }
+.text-blue-800 { color: #1e40af; }
+.text-blue-900 { color: #1e3a8a; }
+.text-emerald-600 { color: #059669; }
+.text-emerald-700 { color: #047857; }
+.text-emerald-800 { color: #065f46; }
+.text-emerald-900 { color: #064e3b; }
+.text-amber-600 { color: #d97706; }
+.text-amber-700 { color: #b45309; }
+.text-amber-900 { color: #78350f; }
+.text-amber-950 { color: #451a03; }
+.text-rose-600 { color: #e11d48; }
+.text-rose-800 { color: #9f1239; }
+.text-rose-900 { color: #881337; }
+.text-purple-900 { color: #581c87; }
+
+.bg-white { background-color: #ffffff; }
+.bg-white\/20 { background-color: rgba(255, 255, 255, 0.2); }
+.bg-white\/85 { background-color: rgba(255, 255, 255, 0.85); }
+.bg-white\/95 { background-color: rgba(255, 255, 255, 0.95); }
+.bg-slate-50 { background-color: #f8fafc; }
+.bg-slate-100 { background-color: #f1f5f9; }
+.bg-slate-200 { background-color: #e2e8f0; }
+.bg-slate-700 { background-color: #334155; }
+.bg-slate-800 { background-color: #1e293b; }
+.bg-slate-900 { background-color: #0f172a; }
+.bg-slate-900\/60 { background-color: rgba(15, 23, 42, 0.6); }
+.bg-blue-50 { background-color: #eff6ff; }
+.bg-blue-600 { background-color: #2563eb; }
+.bg-blue-600\/95 { background-color: rgba(37, 99, 235, 0.95); }
+.bg-emerald-50 { background-color: #ecfdf5; }
+.bg-emerald-100 { background-color: #d1fae5; }
+.bg-emerald-600 { background-color: #059669; }
+.bg-amber-50 { background-color: #fffbeb; }
+.bg-amber-100 { background-color: #fef3c7; }
+.bg-amber-400 { background-color: #fbbf24; }
+.bg-rose-50 { background-color: #fff1f2; }
+.bg-rose-600 { background-color: #e11d48; }
+.bg-purple-50 { background-color: #faf5ff; }
+.bg-cyan-50 { background-color: #ecfeff; }
+
+.bg-gradient-to-b {
+    background-image: linear-gradient(to bottom, var(--tw-gradient-from, #f1f5f9), var(--tw-gradient-to, #e2e8f0));
+}
+.from-slate-100 { --tw-gradient-from: #f1f5f9; }
+.to-slate-200 { --tw-gradient-to: #e2e8f0; }
+
+/* 11. 边框与圆角 */
+.border { border-width: 1px; }
+.border-2 { border-width: 2px; }
+.border-t { border-top-width: 1px; }
+.border-b { border-bottom-width: 1px; }
+.border-l-4 { border-left-width: 4px; }
+.border-dashed { border-style: dashed; }
+
+.border-slate-100 { border-color: #f1f5f9; }
+.border-slate-200 { border-color: #e2e8f0; }
+.border-slate-300 { border-color: #cbd5e1; }
+.border-slate-300\/80 { border-color: rgba(203, 213, 225, 0.8); }
+.border-slate-500 { border-color: #64748b; }
+.border-slate-600 { border-color: #475569; }
+.border-slate-700 { border-color: #334155; }
+.border-blue-200 { border-color: #bfdbfe; }
+.border-blue-500 { border-color: #3b82f6; }
+.border-blue-600 { border-color: #2563eb; }
+.border-blue-700 { border-color: #1d4ed8; }
+.border-emerald-300 { border-color: #6ee7b7; }
+.border-emerald-600 { border-color: #059669; }
+.border-amber-200 { border-color: #fde68a; }
+.border-amber-400 { border-color: #fbbf24; }
+.border-amber-500 { border-color: #f59e0b; }
+.border-rose-200 { border-color: #fecdd3; }
+.border-rose-400 { border-color: #fb7185; }
+.border-rose-600 { border-color: #e11d48; }
+.border-purple-200 { border-color: #e9d5ff; }
+.border-cyan-600 { border-color: #0891b2; }
+
+.rounded { border-radius: 0.25rem; }
+.rounded-md { border-radius: 0.375rem; }
+.rounded-lg { border-radius: 0.5rem; }
+.rounded-xl { border-radius: 0.75rem; }
+.rounded-2xl { border-radius: 1rem; }
+.rounded-r-lg { border-top-right-radius: 0.5rem; border-bottom-right-radius: 0.5rem; }
+.rounded-full { border-radius: 9999px; }
+
+/* 12. 阴影、滤镜与交互 */
+.shadow-sm { box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05); }
+.shadow-md { box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1); }
+.shadow-lg { box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1); }
+.shadow-xl { box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1); }
+.shadow-2xl { box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); }
+
+.backdrop-blur { backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.backdrop-blur-sm { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); }
+
+.overflow-hidden { overflow: hidden; }
+.overflow-y-auto { overflow-y: auto; }
+.pointer-events-none { pointer-events: none; }
+.cursor-pointer { cursor: pointer; }
+.accent-blue-500 { accent-color: #3b82f6; }
+
+.transition {
+    transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+}
+.transition-all {
+    transition-property: all;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+}
+.transition-transform {
+    transition-property: transform;
+    transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+    transition-duration: 150ms;
+}
+.duration-500 { transition-duration: 500ms; }
+
+/* 13. 悬停与焦点伪类 */
+.hover\:bg-slate-50:hover { background-color: #f8fafc; }
+.hover\:bg-slate-100:hover { background-color: #f1f5f9; }
+.hover\:bg-slate-600:hover { background-color: #475569; }
+.hover\:bg-slate-700:hover { background-color: #334155; }
+.hover\:bg-slate-800:hover { background-color: #1e293b; }
+.hover\:bg-blue-500:hover { background-color: #3b82f6; }
+.hover\:bg-blue-700:hover { background-color: #1d4ed8; }
+.hover\:bg-emerald-50:hover { background-color: #ecfdf5; }
+.hover\:bg-emerald-700:hover { background-color: #047857; }
+.hover\:bg-amber-50:hover { background-color: #fffbeb; }
+.hover\:bg-amber-100:hover { background-color: #fef3c7; }
+.hover\:bg-rose-500:hover { background-color: #f43f5e; }
+.hover\:border-blue-500:hover { border-color: #3b82f6; }
+.hover\:text-slate-700:hover { color: #334155; }
+.hover\:underline:hover { text-decoration: underline; }
+
+.focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
+.focus\:border-blue-500:focus { border-color: #3b82f6; }
+
+/* 14. 响应式断点 (sm >= 640px, lg >= 1024px) */
+@media (min-width: 640px) {
+    .sm\:flex { display: flex; }
+    .sm\:grid-cols-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .sm\:w-52 { width: 13rem; }
+    .sm\:p-4 { padding: 1rem; }
+    .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .sm\:text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+}
+
+@media (min-width: 1024px) {
+    .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+    .lg\:col-span-4 { grid-column: span 4 / span 4; }
+    .lg\:col-span-8 { grid-column: span 8 / span 8; }
+}

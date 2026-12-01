@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>托盘天平规范使用虚拟仿真实验室 - 人教版八年级物理</title>
+    <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- 顶部课程导航栏 -->
+    <header class="bg-slate-900 text-white shadow-md px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+            <div class="bg-blue-600 p-2 rounded-lg font-bold text-lg tracking-wider">物理实验室</div>
+            <div>
+                <h1 class="text-base sm:text-lg font-bold leading-tight">第6章 第1节 质量 —— 托盘天平的规范使用</h1>
+                <p class="text-xs text-slate-400">严格遵循“一放、二拨、三调、四称、五读、六整”教学规范 | 称量：200g | 感量：0.2g</p>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="openModal('structureModal')" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-600 rounded-lg text-xs sm:text-sm transition flex items-center gap-1">
+                <span>🔍</span> 认识构造与铭牌
+            </button>
+            <button onclick="resetExperiment()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 rounded-lg text-xs sm:text-sm font-medium transition">
+                重置实验
+            </button>
+        </div>
+    </header>
+
+    <!-- 教学规范六步进度条 -->
+    <div class="bg-white border-b border-slate-200 px-4 py-3 shadow-sm">
+        <div class="max-w-7xl mx-auto">
+            <div class="grid grid-cols-3 sm:grid-cols-6 gap-2" id="stepBar">
+                <!-- 由JS动态渲染六步 -->
+            </div>
+        </div>
+    </div>
+
+    <!-- 主实验工作区 -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-3 sm:p-4 grid grid-cols-1 lg:grid-cols-12 gap-4">
+        
+        <!-- 左侧：实验操作台与天平仿真视图 (占8列) -->
+        <div class="lg:col-span-8 flex flex-col gap-3">
+            
+            <!-- 实时教具提示栏 (替代alert，提供严谨的操作规范反馈) -->
+            <div id="feedbackBanner" class="bg-blue-50 border-l-4 border-blue-600 p-3 rounded-r-lg flex items-start justify-between gap-3 shadow-sm transition-all">
+                <div class="flex items-start gap-2.5">
+                    <span id="feedbackIcon" class="text-xl mt-0.5">💡</span>
+                    <div>
+                        <h3 id="feedbackTitle" class="font-bold text-sm text-blue-900">当前步骤：一放（放置天平）</h3>
+                        <p id="feedbackText" class="text-xs sm:text-sm text-blue-800 mt-0.5">请检查实验台是否水平，点击下方“将天平放平在水平桌面上”按钮完成放置。</p>
+                    </div>
+                </div>
+                <span id="stepBadge" class="shrink-0 px-2.5 py-1 bg-blue-600 text-white text-xs font-bold rounded-full">步骤 1 / 6</span>
+            </div>
+
+            <!-- 屏幕顶部浮动错误提醒胶囊（防止页面下滑时错过规范提示） -->
+            <div id="floatingToast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden items-center gap-2 bg-rose-600 text-white px-4 py-2.5 rounded-xl shadow-xl border border-rose-400 text-xs sm:text-sm font-bold transition-all">
+                <span>⚠️</span>
+                <span id="floatingToastText">请先切换为【专用镊子】！</span>
+            </div>
+
+            <!-- 天平主画布容器 -->
+            <div class="relative bg-white rounded-2xl shadow-md border border-slate-200 overflow-hidden flex flex-col">
+                
+                <!-- 顶部状态悬浮条：工具选择与局部放大镜开关 -->
+                <div class="bg-slate-50 border-b border-slate-200 px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-slate-600">当前操作工具：</span>
+                        <button id="toolHandBtn" onclick="selectTool('hand')" class="px-2.5 py-1 rounded-md font-medium border transition flex items-center gap-1 bg-amber-100 border-amber-400 text-amber-900">
+                            ✋ 徒手（拿取物体/调螺母）
+                        </button>
+                        <button id="toolTweezersBtn" onclick="selectTool('tweezers')" class="px-2.5 py-1 rounded-md font-medium border transition flex items-center gap-1 bg-white border-slate-300 text-slate-700 hover:bg-slate-100">
+                            🥢 专用镊子（拨游码/夹砝码）
+                        </button>
+                        <button id="toggleLabelsBtn" onclick="toggleStructureLabels()" class="px-2.5 py-1 rounded-md font-medium border transition flex items-center gap-1 bg-white border-slate-300 text-slate-700 hover:bg-slate-100">
+                            🏷️ 显示构造标注
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-3 text-slate-600">
+                        <span>天平状态：<strong id="tableStatusText" class="text-rose-600">未放置水平</strong></span>
+                        <span>游码示数：<strong id="riderReadoutLive" class="text-blue-600 font-mono">0.0 g</strong></span>
+                    </div>
+                </div>
+
+                <!-- 矢量SVG托盘天平仿真区 -->
+                <div id="canvasContainer" class="relative w-full bg-gradient-to-b from-slate-100 to-slate-200 flex items-center justify-center p-2" style="min-height: 375px;">
+                    
+                    <!-- 未放平时的画布中心直接点击提示 -->
+                    <button id="canvasLevelOverlay" onclick="placeOnLevelTable()" class="absolute top-3 left-3 z-10 bg-blue-600/95 hover:bg-blue-700 text-white text-xs font-bold px-3 py-1.5 rounded-xl shadow-lg flex items-center gap-1.5 guide-highlight transition">
+                        <span>👆</span> 点击画布将天平放平在水平桌面上
+                    </button>
+
+                    <!-- 画布直接操作提示角标 -->
+                    <div class="hidden sm:flex absolute bottom-2 left-3 z-10 bg-white/85 backdrop-blur px-2.5 py-1 rounded-lg border border-slate-300/80 text-[11px] text-slate-600 items-center gap-2 pointer-events-none">
+                        <span class="font-bold text-blue-700">🖱️ 支持画布直接交互：</span>
+                        <span>拖动/点击平衡螺母 · 用镊子沿标尺拖动游码 · 点击盘内物品/砝码取下</span>
+                    </div>
+
+                    <!-- 局部高清放大镜：分度盘指针特写 -->
+                    <div class="absolute top-3 right-3 bg-white/95 backdrop-blur border-2 border-slate-300 rounded-xl p-2 shadow-lg z-10 w-44 sm:w-52">
+                        <div class="text-[11px] font-bold text-slate-700 border-b border-slate-200 pb-1 mb-1 flex justify-between">
+                            <span>分度盘指针特写</span>
+                            <span id="balanceStateBadge" class="text-rose-600">未平衡</span>
+                        </div>
+                        <svg viewBox="0 0 160 75" class="w-full h-16 bg-slate-50 rounded border border-slate-200">
+                            <!-- 弧形刻度底线 -->
+                            <path d="M 30 38 Q 80 28 130 38" fill="none" stroke="#94a3b8" stroke-width="1"/>
+                            <line x1="40" y1="24" x2="40" y2="36" stroke="#64748b" stroke-width="1.5"/>
+                            <line x1="60" y1="21" x2="60" y2="34" stroke="#64748b" stroke-width="1.5"/>
+                            <!-- 中央红线 -->
+                            <line x1="80" y1="12" x2="80" y2="36" stroke="#ef4444" stroke-width="2.5"/>
+                            <line x1="100" y1="21" x2="100" y2="34" stroke="#64748b" stroke-width="1.5"/>
+                            <line x1="120" y1="24" x2="120" y2="36" stroke="#64748b" stroke-width="1.5"/>
+                            <text x="80" y="10" font-size="8" fill="#ef4444" text-anchor="middle" font-weight="bold">中线</text>
+                            <!-- 动态指针（向上指入分度盘） -->
+                            <g id="zoomPointer" style="transform-origin: 80px 75px; transition: transform 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);">
+                                <polygon points="80,15 77,72 83,72" fill="#dc2626"/>
+                                <circle cx="80" cy="70" r="4" fill="#334155"/>
+                            </g>
+                        </svg>
+                        <div class="text-[10px] text-slate-500 mt-1 text-center">指针指在分度盘中线处即平衡</div>
+                    </div>
+
+                    <!-- 主托盘天平 SVG（上置双托盘 + 顶部立柱分度盘 + 平行四边形连杆机构） -->
+                    <svg id="balanceSvg" onclick="handleCanvasClick()" viewBox="0 0 800 430" class="w-full max-w-3xl h-auto transition-transform duration-500 cursor-pointer" style="transform: rotate(-3deg) translateY(-10px);">
+                        <defs>
+                            <linearGradient id="metalGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#f1f5f9"/>
+                                <stop offset="50%" stop-color="#94a3b8"/>
+                                <stop offset="100%" stop-color="#475569"/>
+                            </linearGradient>
+                            <linearGradient id="panGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#ffffff"/>
+                                <stop offset="60%" stop-color="#cbd5e1"/>
+                                <stop offset="100%" stop-color="#64748b"/>
+                            </linearGradient>
+                            <linearGradient id="brassGrad" x1="0" y1="0" x2="1" y2="1">
+                                <stop offset="0%" stop-color="#fef08a"/>
+                                <stop offset="50%" stop-color="#eab308"/>
+                                <stop offset="100%" stop-color="#a16207"/>
+                            </linearGradient>
+                            <linearGradient id="baseGrad" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0%" stop-color="#334155"/>
+                                <stop offset="100%" stop-color="#0f172a"/>
+                            </linearGradient>
+                        </defs>
+
+                        <!-- 实验桌面 -->
+                        <rect x="20" y="395" width="760" height="22" rx="4" fill="#cbd5e1"/>
+                        <line x1="20" y1="395" x2="780" y2="395" stroke="#64748b" stroke-width="3"/>
+                        <text x="400" y="410" font-size="11" fill="#475569" text-anchor="middle" font-weight="bold">水 平 实 验 台 面</text>
+
+                        <!-- 1. 顶部中央立柱支架与分度盘（位于横梁正上方） -->
+                        <rect x="394" y="135" width="12" height="65" fill="#64748b" stroke="#334155" stroke-width="1"/>
+                        <!-- 扇形分度盘 -->
+                        <path d="M352,96 Q400,84 448,96 L438,136 Q400,128 362,136 Z" fill="#f8fafc" stroke="#334155" stroke-width="2"/>
+                        <!-- 分度盘刻度线 -->
+                        <line x1="400" y1="93" x2="400" y2="128" stroke="#ef4444" stroke-width="2.2"/>
+                        <line x1="384" y1="96" x2="386" y2="125" stroke="#64748b" stroke-width="1.2"/>
+                        <line x1="368" y1="100" x2="372" y2="126" stroke="#64748b" stroke-width="1.2"/>
+                        <line x1="416" y1="96" x2="414" y2="125" stroke="#64748b" stroke-width="1.2"/>
+                        <line x1="432" y1="100" x2="428" y2="126" stroke="#64748b" stroke-width="1.2"/>
+
+                        <!-- 2. 天平底座与中央立柱 -->
+                        <path d="M260,395 L285,360 L515,360 L540,395 Z" fill="url(#baseGrad)"/>
+                        <rect x="315" y="346" width="170" height="14" rx="3" fill="#475569"/>
+                        <!-- 铭牌 -->
+                        <rect x="335" y="367" width="130" height="20" rx="2" fill="#f8fafc" stroke="#94a3b8"/>
+                        <text x="400" y="380" font-size="9.5" fill="#0f172a" text-anchor="middle" font-weight="bold">托盘天平 Max:200g d:0.2g</text>
+                        <!-- 中央立柱 -->
+                        <rect x="387" y="195" width="26" height="151" fill="url(#metalGrad)" stroke="#334155" stroke-width="1.5"/>
+                        <!-- 制动/支点装饰座 -->
+                        <circle cx="400" cy="255" r="7" fill="#334155" stroke="#94a3b8" stroke-width="1.5"/>
+
+                        <!-- 3. 平行四边形下连杆机构（保证上方双托盘始终保持水平） -->
+                        <g id="lowerLinkGroup" class="lower-link-transition">
+                            <line x1="225" y1="255" x2="575" y2="255" stroke="#64748b" stroke-width="5" stroke-linecap="round"/>
+                            <circle cx="225" cy="255" r="4" fill="#1e293b"/>
+                            <circle cx="400" cy="255" r="4" fill="#cbd5e1"/>
+                            <circle cx="575" cy="255" r="4" fill="#1e293b"/>
+                        </g>
+
+                        <!-- 4. 左上托盘与托盘架组件（随左支点平移保持水平） -->
+                        <g id="leftPanGroup" class="pan-transition">
+                            <!-- 托盘垂直导杆（穿过横梁至下连杆） -->
+                            <rect x="221" y="168" width="8" height="87" rx="2" fill="url(#metalGrad)" stroke="#334155" stroke-width="1.2"/>
+                            <!-- Y型托盘支架 -->
+                            <path d="M225,172 L182,150 M225,172 L268,150" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+                            <!-- 左托盘本体（位于横梁上方） -->
+                            <path d="M150,142 Q225,156 300,142 L292,151 Q225,163 158,151 Z" fill="url(#panGrad)" stroke="#334155" stroke-width="1.5"/>
+                            <ellipse cx="225" cy="142" rx="75" ry="5" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+                            <text id="leftPanLabel" x="225" y="177" font-size="11" fill="#1e293b" text-anchor="middle" font-weight="bold">左盘（放物体）</text>
+                            <!-- 左盘物体/砝码渲染容器 -->
+                            <g id="leftPanItems" transform="translate(225, 144)"></g>
+                        </g>
+
+                        <!-- 5. 右上托盘与托盘架组件（随右支点平移保持水平） -->
+                        <g id="rightPanGroup" class="pan-transition">
+                            <!-- 托盘垂直导杆（穿过横梁至下连杆） -->
+                            <rect x="571" y="168" width="8" height="87" rx="2" fill="url(#metalGrad)" stroke="#334155" stroke-width="1.2"/>
+                            <!-- Y型托盘支架 -->
+                            <path d="M575,172 L532,150 M575,172 L618,150" stroke="#475569" stroke-width="5" stroke-linecap="round"/>
+                            <!-- 右托盘本体（位于横梁上方） -->
+                            <path d="M500,142 Q575,156 650,142 L642,151 Q575,163 508,151 Z" fill="url(#panGrad)" stroke="#334155" stroke-width="1.5"/>
+                            <ellipse cx="575" cy="142" rx="75" ry="5" fill="#e2e8f0" stroke="#64748b" stroke-width="1"/>
+                            <text id="rightPanLabel" x="575" y="177" font-size="11" fill="#1e293b" text-anchor="middle" font-weight="bold">右盘（放砝码）</text>
+                            <!-- 右盘砝码/物体渲染容器 -->
+                            <g id="rightPanItems" transform="translate(575, 144)"></g>
+                        </g>
+
+                        <!-- 6. 旋转横梁系统（围绕中央刀口支点 400, 195 旋转） -->
+                        <g id="beamGroup" class="beam-transition">
+                            <!-- 向上指入分度盘的指针 -->
+                            <polygon points="400,100 396.5,195 403.5,195" fill="#dc2626" stroke="#7f1d1d" stroke-width="0.6"/>
+                            
+                            <!-- 横梁主体 -->
+                            <path d="M195,187 L605,187 L595,204 L205,204 Z" fill="url(#metalGrad)" stroke="#334155" stroke-width="1.5"/>
+                            <!-- 中央刀口支点 -->
+                            <polygon points="400,183 391,202 409,202" fill="#1e293b"/>
+                            <circle cx="400" cy="195" r="3" fill="#f8fafc"/>
+
+                            <!-- 左平衡螺母（支持直接左右拖动或点击微调） -->
+                            <g id="leftNutGroup" class="svg-draggable" transform="translate(175, 195)">
+                                <title>左平衡螺母：左右拖动或点击左/右侧进行调节</title>
+                                <rect x="-24" y="-18" width="48" height="36" fill="transparent"/>
+                                <rect x="-15" y="-3" width="35" height="6" fill="#64748b"/>
+                                <rect id="leftNutVisual" x="-6" y="-12" width="12" height="24" rx="2" fill="url(#brassGrad)" stroke="#713f12"/>
+                                <text x="0" y="-15" font-size="8" fill="#92400e" text-anchor="middle" font-weight="bold">◀ 螺母 ▶</text>
+                            </g>
+                            <!-- 右平衡螺母（支持直接左右拖动或点击微调） -->
+                            <g id="rightNutGroup" class="svg-draggable" transform="translate(625, 195)">
+                                <title>右平衡螺母：左右拖动或点击左/右侧进行调节</title>
+                                <rect x="-24" y="-18" width="48" height="36" fill="transparent"/>
+                                <rect x="-20" y="-3" width="35" height="6" fill="#64748b"/>
+                                <rect id="rightNutVisual" x="-6" y="-12" width="12" height="24" rx="2" fill="url(#brassGrad)" stroke="#713f12"/>
+                                <text x="0" y="-15" font-size="8" fill="#92400e" text-anchor="middle" font-weight="bold">◀ 螺母 ▶</text>
+                            </g>
+
+                            <!-- 标尺 (0 ~ 5g, 分度值 0.2g) -->
+                            <rect x="242" y="203" width="316" height="16" rx="2" fill="#f8fafc" stroke="#475569"/>
+                            <g id="rulerTicks"></g>
+                            <!-- 标尺点击/拖动热区 -->
+                            <rect id="rulerHitArea" x="245" y="196" width="310" height="28" fill="transparent" class="svg-draggable">
+                                <title>标尺：使用专用镊子拖动游码或点击刻度定位</title>
+                            </rect>
+
+                            <!-- 游码 (左侧对齐刻度线! 支持直接用镊子在横梁上拖动) -->
+                            <g id="riderGroup" class="svg-draggable" transform="translate(250, 200)">
+                                <title>游码：切换为专用镊子后可直接左右拖动</title>
+                                <rect x="-8" y="-10" width="30" height="40" fill="transparent"/>
+                                <rect x="0" y="0" width="14" height="21" rx="2" fill="#2563eb" stroke="#1e3a8a" stroke-width="1.5" pointer-events="none"/>
+                                <!-- 左侧对齐指示红线 -->
+                                <line x1="0" y1="-4" x2="0" y2="25" stroke="#ef4444" stroke-width="2" pointer-events="none"/>
+                                <text x="7" y="14" font-size="8" fill="#ffffff" text-anchor="middle" font-weight="bold" pointer-events="none">游</text>
+                            </g>
+
+                            <!-- 左右托盘刀口承重点 (x=225, 575, y=195) -->
+                            <circle cx="225" cy="195" r="4" fill="#1e293b"/>
+                            <circle cx="575" cy="195" r="4" fill="#1e293b"/>
+                        </g>
+
+                        <!-- 7. 教材构造标注层（默认隐藏，点击“显示构造标注”切换） -->
+                        <g id="structureLabelsGroup" class="hidden" font-size="11" font-weight="bold">
+                            <!-- 分度盘 -->
+                            <line x1="355" y1="108" x2="310" y2="85" stroke="#2563eb" stroke-width="1.5"/>
+                            <rect x="255" y="72" width="55" height="20" rx="4" fill="#2563eb"/>
+                            <text x="282.5" y="86" fill="#ffffff" text-anchor="middle">分度盘</text>
+
+                            <!-- 指针 -->
+                            <line x1="402" y1="122" x2="455" y2="85" stroke="#2563eb" stroke-width="1.5"/>
+                            <rect x="455" y="72" width="46" height="20" rx="4" fill="#2563eb"/>
+                            <text x="478" y="86" fill="#ffffff" text-anchor="middle">指针</text>
+
+                            <!-- 托盘 -->
+                            <line x1="155" y1="145" x2="105" y2="125" stroke="#059669" stroke-width="1.5"/>
+                            <rect x="55" y="112" width="50" height="20" rx="4" fill="#059669"/>
+                            <text x="80" y="126" fill="#ffffff" text-anchor="middle">托盘</text>
+
+                            <!-- 平衡螺母 -->
+                            <line x1="170" y1="195" x2="115" y2="215" stroke="#d97706" stroke-width="1.5"/>
+                            <rect x="48" y="205" width="67" height="20" rx="4" fill="#d97706"/>
+                            <text x="81.5" y="219" fill="#ffffff" text-anchor="middle">平衡螺母</text>
+
+                            <!-- 横梁 -->
+                            <line x1="600" y1="195" x2="675" y2="195" stroke="#475569" stroke-width="1.5"/>
+                            <rect x="675" y="185" width="46" height="20" rx="4" fill="#475569"/>
+                            <text x="698" y="199" fill="#ffffff" text-anchor="middle">横梁</text>
+
+                            <!-- 游码与标尺 -->
+                            <line x1="275" y1="219" x2="235" y2="285" stroke="#2563eb" stroke-width="1.5"/>
+                            <rect x="175" y="285" width="82" height="20" rx="4" fill="#2563eb"/>
+                            <text x="216" y="299" fill="#ffffff" text-anchor="middle">游码与标尺</text>
+
+                            <!-- 底座 -->
+                            <line x1="530" y1="378" x2="600" y2="365" stroke="#1e293b" stroke-width="1.5"/>
+                            <rect x="600" y="355" width="48" height="20" rx="4" fill="#1e293b"/>
+                            <text x="624" y="369" fill="#ffffff" text-anchor="middle">底座</text>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- 标尺游码微调与放大读数区 (Step 2, Step 4, Step 5 关键区域) -->
+                <div class="bg-slate-800 text-white p-3 border-t border-slate-700">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs font-bold bg-blue-600 px-2 py-0.5 rounded">标尺放大镜（辅助精调 / 读游码左侧刻度）</span>
+                            <span class="text-xs text-slate-300">分度值：0.2g | 量程：0~5g</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <button onclick="moveRider(-0.2)" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 rounded text-xs font-mono border border-slate-500">◀ 左移 0.2g</button>
+                            <button onclick="zeroRider()" class="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 rounded text-xs font-bold">游码归零 (0.0g)</button>
+                            <button onclick="moveRider(0.2)" class="px-2.5 py-1 bg-slate-700 hover:bg-slate-600 rounded text-xs font-mono border border-slate-500">右移 0.2g ▶</button>
+                        </div>
+                    </div>
+                    <!-- 交互式滑块 + 高清标尺刻度 -->
+                    <div class="relative bg-slate-900 rounded-lg p-2 border border-slate-600">
+                        <svg id="zoomRulerSvg" viewBox="0 0 600 65" class="w-full h-14 svg-draggable"></svg>
+                        <input type="range" id="riderSlider" min="0" max="5" step="0.2" value="1.6" oninput="onSliderMove(this.value)"
+                            class="w-full accent-blue-500 cursor-pointer mt-1">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 右侧：实验器材箱、控制面板与实验记录单 (占4列) -->
+        <div class="lg:col-span-4 flex flex-col gap-3">
+            
+            <!-- 实验任务选择卡片 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5">
+                <h2 class="font-bold text-sm text-slate-800 mb-2 flex items-center justify-between">
+                    <span>🧪 选择课程实验任务</span>
+                    <span class="text-xs font-normal text-slate-500">教材 P142 实验</span>
+                </h2>
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="modeSolidBtn" onclick="switchMode('solid')" class="p-2 rounded-lg border-2 border-blue-600 bg-blue-50 text-blue-900 text-left transition">
+                        <div class="font-bold text-xs">实验一：测固体质量</div>
+                        <div class="text-[11px] text-blue-700 mt-0.5">橡皮、铅笔、金属块</div>
+                    </button>
+                    <button id="modeLiquidBtn" onclick="switchMode('liquid')" class="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 text-slate-700 text-left transition">
+                        <div class="font-bold text-xs">实验二：测液体质量</div>
+                        <div class="text-[11px] text-slate-500 mt-0.5">烧杯+水 (差值法 m总-m₀)</div>
+                    </button>
+                </div>
+
+                <!-- 放置方式切换：正常“左物右码” vs 易错探究“左码右物（放反）” -->
+                <div class="mt-2.5 pt-2.5 border-t border-slate-100">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-bold text-slate-600">托盘放置方式（易错点对比）：</span>
+                        <button onclick="openModal('structureModal')" class="text-[11px] text-amber-700 hover:underline font-medium">查看放反原理 ↗</button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <button id="placeNormalBtn" onclick="setPlacementOrder(false)" class="py-1.5 px-2 rounded-lg border-2 border-emerald-600 bg-emerald-50 text-emerald-900 text-left transition">
+                            <div class="font-bold text-xs">✓ 正常：左物右码</div>
+                            <div class="text-[10px] text-emerald-700">m物 = m砝 + m游</div>
+                        </button>
+                        <button id="placeReversedBtn" onclick="setPlacementOrder(true)" class="py-1.5 px-2 rounded-lg border border-slate-200 hover:bg-amber-50 text-slate-700 text-left transition">
+                            <div class="font-bold text-xs">⚠️ 放反：左码右物</div>
+                            <div class="text-[10px] text-amber-700">m物 = m砝 - m游</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 动态步骤操作面板 -->
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 p-3.5 flex-1 flex flex-col gap-3">
+                
+                <!-- 1. 放置与调平控制 -->
+                <div class="border-b border-slate-100 pb-3">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">调节天平（一放、二拨、三调）</h3>
+                    <div class="grid grid-cols-1 gap-2">
+                        <button id="btnPlaceLevel" onclick="placeOnLevelTable()" class="w-full py-2 px-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition guide-highlight">
+                            1. 将天平放平在水平桌面上
+                        </button>
+                        <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200">
+                            <div class="flex justify-between items-center mb-1.5">
+                                <span class="text-xs font-semibold text-slate-700">平衡螺母调节（仅称量前可用）</span>
+                                <span id="nutHint" class="text-[11px] text-blue-600 font-medium">口诀：左偏右调，右偏左调</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button onclick="adjustNut(-1)" class="py-1.5 px-2 bg-white hover:bg-amber-50 border border-slate-300 rounded text-xs font-medium text-slate-700">
+                                    ⬅ 向左调平衡螺母
+                                </button>
+                                <button onclick="adjustNut(1)" class="py-1.5 px-2 bg-white hover:bg-amber-50 border border-slate-300 rounded text-xs font-medium text-slate-700">
+                                    向右调平衡螺母 ➡
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. 被测物体区 -->
+                <div class="border-b border-slate-100 pb-3">
+                    <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2 flex justify-between">
+                        <span id="objectPanHint">被测物体（放左盘）</span>
+                        <span class="text-rose-600 font-normal">严禁潮湿物体/药品直接放盘</span>
+                    </h3>
+                    
+                    <!-- 固体模式物体 -->
+                    <div id="solidObjectsBox" class="grid grid-cols-3 gap-2">
+                        <button onclick="toggleObject('eraser')" id="obj-eraser" class="p-2 border border-slate-200 rounded-lg hover:border-blue-500 text-center transition">
+                            <div class="text-lg">🧼</div>
+                            <div class="text-xs font-bold">橡皮擦</div>
+                            <div class="text-[10px] text-slate-400">约 15g</div>
+                        </button>
+                        <button onclick="toggleObject('pencil')" id="obj-pencil" class="p-2 border border-slate-200 rounded-lg hover:border-blue-500 text-center transition">
+                            <div class="text-lg">✏️</div>
+                            <div class="text-xs font-bold">铅笔</div>
+                            <div class="text-[10px] text-slate-400">约 8g</div>
+                        </button>
+                        <button onclick="toggleObject('block')" id="obj-block" class="p-2 border border-slate-200 rounded-lg hover:border-blue-500 text-center transition">
+                            <div class="text-lg">🧊</div>
+                            <div class="text-xs font-bold">金属块</div>
+                            <div class="text-[10px] text-slate-400">约 78g</div>
+                        </button>
+                    </div>
+
+                    <!-- 液体模式物体 (烧杯与水) -->
+                    <div id="liquidObjectsBox" class="hidden space-y-2">
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="toggleBeaker()" id="btnBeaker" class="p-2 border border-slate-200 rounded-lg hover:border-blue-500 text-center transition">
+                                <div class="text-lg">🥛</div>
+                                <div class="text-xs font-bold">空烧杯 (m₀)</div>
+                                <div class="text-[10px] text-slate-400">第一步先测空杯</div>
+                            </button>
+                            <button onclick="pourWater()" id="btnPourWater" class="p-2 border border-slate-200 rounded-lg hover:border-blue-500 text-center transition">
+                                <div class="text-lg">💧</div>
+                                <div class="text-xs font-bold">向杯中倒入水</div>
+                                <div class="text-[10px] text-slate-400">第二步测总质量 m总</div>
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-slate-500 bg-amber-50 p-1.5 rounded border border-amber-200">
+                            💡 液体测量规范：先测空烧杯质量 <b>m₀</b>，再测烧杯和水的总质量 <b>m总</b>，水的质量 <b>m = m总 - m₀</b>。
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 3. 砝码盒 (100g, 50g, 20g, 20g, 10g, 5g) -->
+                <div class="border-b border-slate-100 pb-3">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="text-xs font-bold text-slate-500 uppercase tracking-wider">砝码盒（总质量 205g）</h3>
+                        <span id="weightPanHint" class="text-[11px] text-blue-600 font-semibold">放右盘 · 用镊子、先大后小</span>
+                    </div>
+                    <div class="grid grid-cols-6 gap-1.5" id="weightBoxContainer">
+                        <!-- 由JS动态生成6个标准砝码 -->
+                    </div>
+                    <div class="mt-2 flex justify-between items-center text-xs text-slate-600">
+                        <span><span id="weightsPanName">右盘</span>砝码总质量：<strong id="panWeightsSum" class="text-slate-900 font-mono">0 g</strong></span>
+                        <button onclick="clearAllWeights()" class="text-rose-600 hover:underline text-[11px]">用镊子全部收回盒中</button>
+                    </div>
+                </div>
+
+                <!-- 4. 读数提交与实验数据记录单 -->
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="flex items-center justify-between mb-2">
+                        <h3 class="text-xs font-bold text-slate-800">📝 五读与六整（填写测量结果）</h3>
+                        <span id="formulaBadge" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">m物 = m砝 + m游</span>
+                    </div>
+                    
+                    <div id="solidInputArea" class="flex items-center gap-2 mb-2">
+                        <input type="number" step="0.2" id="userMassInput" placeholder="砝码 + 游码左端刻度" 
+                            class="flex-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:border-blue-500 font-mono">
+                        <span class="text-xs font-bold text-slate-600">g</span>
+                        <button onclick="verifyReading()" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">
+                            提交读数
+                        </button>
+                    </div>
+
+                    <div id="liquidInputArea" class="hidden space-y-2 mb-2">
+                        <div class="grid grid-cols-3 gap-1.5 text-xs">
+                            <div>
+                                <label class="text-[10px] text-slate-500 block">空杯 m₀ (g)</label>
+                                <input type="number" step="0.2" id="m0Input" placeholder="0.0" class="w-full px-2 py-1 border border-slate-300 rounded font-mono">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-500 block">总重 m总 (g)</label>
+                                <input type="number" step="0.2" id="mTotalInput" placeholder="0.0" class="w-full px-2 py-1 border border-slate-300 rounded font-mono">
+                            </div>
+                            <div>
+                                <label class="text-[10px] text-slate-500 block">水质量 m (g)</label>
+                                <input type="number" step="0.2" id="mWaterInput" placeholder="m总-m₀" class="w-full px-2 py-1 border border-slate-300 rounded font-mono">
+                            </div>
+                        </div>
+                        <button onclick="verifyLiquidReading()" class="w-full py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold transition">
+                            提交液体测量数据
+                        </button>
+                    </div>
+
+                    <button onclick="tidyUpExperiment()" class="w-full py-1.5 bg-slate-700 hover:bg-slate-800 text-white rounded-lg text-xs font-medium transition">
+                        六整：取下物体、砝码归盒、游码归零
+                    </button>
+
+                    <!-- 实验记录表格 -->
+                    <div class="mt-2.5 max-h-28 overflow-y-auto border border-slate-200 rounded bg-white">
+                        <table class="w-full text-[11px] text-left">
+                            <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
+                                <tr>
+                                    <th class="p-1.5">被测物体</th>
+                                    <th class="p-1.5">砝码(g)</th>
+                                    <th class="p-1.5">游码(g)</th>
+                                    <th class="p-1.5">结果(g)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recordTableBody" class="divide-y divide-slate-100">
+                                <tr class="text-slate-400 text-center">
+                                    <td colspan="4" class="p-2">暂无实验记录，请按步骤测量</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- 构造与铭牌科普弹窗 -->
+    <div id="structureModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl max-w-xl w-full p-5 shadow-2xl border border-slate-200">
+            <div class="flex justify-between items-center border-b border-slate-200 pb-3 mb-3">
+                <h3 class="font-bold text-base text-slate-900">📚 托盘天平的构造与三大注意事项</h3>
+                <button onclick="closeModal('structureModal')" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+            </div>
+            <div class="space-y-3 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <div class="bg-blue-50 p-3 rounded-xl border border-blue-200">
+                    <p class="font-bold text-blue-900 mb-1">1. 铭牌含义（称量与感量）：</p>
+                    <p>• <b>称量（200g）</b>：天平能测量的最大质量，超过会损坏刀口与横梁。</p>
+                    <p>• <b>感量（0.2g）</b>：横梁标尺上 1 小格表示的质量数，即分度值。</p>
+                </div>
+                <div class="bg-amber-50 p-3 rounded-xl border border-amber-200">
+                    <p class="font-bold text-amber-900 mb-1">2. 为什么必须用镊子夹取砝码？</p>
+                    <p>手上有汗液和油脂，直接用手接触会导致砝码生锈腐蚀、质量变大，从而导致测量结果不准确。</p>
+                </div>
+                <div class="bg-rose-50 p-3 rounded-xl border border-rose-200">
+                    <p class="font-bold text-rose-900 mb-1">3. 潮湿物体与化学药品规范：</p>
+                    <p>潮湿的物体（如水）和化学药品<b>不能直接</b>放到托盘中，必须使用容器（如烧杯）或称量纸，防止腐蚀金属托盘。</p>
+                </div>
+                <div class="bg-purple-50 p-3 rounded-xl border border-purple-200">
+                    <p class="font-bold text-purple-900 mb-1">4. 拓展探究：如果物体和砝码放反了（左码右物）怎么办？</p>
+                    <p>游码向右移动始终等效于在<b>右盘</b>增加质量。当“左码右物”平衡时：<b>m左 = m右 ⇒ m砝 = m物 + m游</b>，因此物体真实质量为 <b>m物 = m砝 - m游</b>（若误用相加，测量结果会偏大）。</p>
+                </div>
+            </div>
+            <div class="mt-4 text-right">
+                <button onclick="closeModal('structureModal')" class="px-4 py-2 bg-blue-600 text-white rounded-lg text-xs font-bold">我已掌握，返回实验</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/app.js"></script>
+</body>
+</html>
